@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aida: mijozlaringiz bilan gaplashadigan yordamchi</title>
+<meta name="description" content="Aida do'koningiz mijozlari bilan yozib va ovozda gaplashadi, bazangiz bo'yicha javob beradi va zayavkani operatorga yetkazadi.">
+<meta property="og:title" content="Aida">
+<meta property="og:image" content="images/hero.jpg">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f8fc;--card:#fff;--text:#131a2e;--muted:#667089;--line:#e8ebf3;--accent:#1f7bff;--soft:#eaf2ff;--ok:#2fb350;--shadow:0 2px 4px rgba(20,32,70,.04),0 22px 50px rgba(20,32,70,.09)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.65 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;background:radial-gradient(48% 42% at 82% 14%,rgba(31,123,255,.14),transparent 70%),radial-gradient(40% 40% at 8% 82%,rgba(47,179,80,.10),transparent 70%)}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;pointer-events:none}
+#progress{position:fixed;top:0;left:0;height:3px;width:100%;z-index:6;background:var(--accent);transform-origin:0 50%;transform:scaleX(0)}
+a{color:inherit}
+header{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:5;width:min(1180px,calc(100% - 24px));display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(20,32,70,.07)}
+.brand{display:flex;gap:11px;align-items:center;font-weight:800;font-size:21px;text-decoration:none}
+.brand img{width:40px;height:40px;border-radius:12px;border:1px solid var(--line)}
+nav{display:flex;gap:28px;align-items:center}
+nav a{color:var(--muted);text-decoration:none;font-size:14.5px;font-weight:500}
+nav a:hover{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 5px 0 #155fc9,0 14px 28px rgba(31,123,255,.28);transform:translateY(0);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #155fc9,0 20px 34px rgba(31,123,255,.32)}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 #155fc9,0 6px 14px rgba(31,123,255,.25)}
+.btn.ghost{background:var(--card);color:var(--text);border-color:var(--line);box-shadow:0 5px 0 #dfe4f0}
+.btn.green{background:var(--ok);border-color:var(--ok);box-shadow:0 5px 0 #228a3a,0 14px 28px rgba(47,179,80,.28)}
+nav .btn{padding:10px 18px;font-size:14px;color:#fff;box-shadow:0 4px 0 #155fc9}
+main{position:relative;z-index:2}
+.wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+.split{min-height:92vh;display:grid;grid-template-columns:1fr 1.05fr;gap:30px;align-items:center;padding:92px 0 30px}
+.split.flip .copy{order:2}
+.tag{display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:99px;padding:6px 15px 6px 12px}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+h1{font-size:clamp(38px,min(5.4vw,9vh),68px);line-height:1.08;margin:20px 0;letter-spacing:-.035em;font-weight:800}
+h2{font-size:clamp(30px,3.6vw,46px);line-height:1.15;margin:18px 0;letter-spacing:-.028em;font-weight:800}
+em{font-style:normal;color:var(--accent)}
+p{color:var(--muted);margin:0 0 20px;max-width:520px}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+li{display:flex;gap:13px;align-items:center;font-weight:600;font-size:15.5px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;max-width:500px;box-shadow:0 8px 20px rgba(20,32,70,.05);transition:transform .25s,box-shadow .25s}
+li:hover{transform:translate(6px,-3px);box-shadow:0 16px 30px rgba(20,32,70,.1)}
+li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--ok);background:#e6f6ea}
+.actions{display:flex;gap:16px;flex-wrap:wrap;margin-top:30px}
+.facts{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap}
+.facts div{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 18px;box-shadow:var(--shadow)}
+.facts b{display:block;font-size:24px;color:var(--text);letter-spacing:-.02em}
+.stage{position:relative;aspect-ratio:1/.95;perspective:1100px;cursor:grab;touch-action:pan-y;user-select:none}
+.stage:active{cursor:grabbing}
+.tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));will-change:transform}
+.tilt i{position:absolute;display:block}
+.halo{inset:12%;border-radius:50%;background:radial-gradient(circle,rgba(31,123,255,.34),rgba(31,123,255,.08) 50%,transparent 70%);transform:translateZ(-110px);animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.6;scale:1.1}}
+.orbit{inset:6%;border-radius:50%;border:2px solid rgba(31,123,255,.2);transform:translateZ(-20px) rotateX(74deg);animation:spin 14s linear infinite}
+.orbit::before,.orbit::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px 4px rgba(31,123,255,.4);top:-8px;left:calc(50% - 7px)}
+.orbit::after{top:auto;bottom:-8px;background:var(--ok);box-shadow:0 0 16px 4px rgba(47,179,80,.4)}
+@keyframes spin{from{transform:translateZ(-20px) rotateX(74deg) rotate(0)}to{transform:translateZ(-20px) rotateX(74deg) rotate(360deg)}}
+.floor{left:22%;right:22%;bottom:4%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,40,90,.3),transparent);transform:translateZ(-40px);animation:shade 6s ease-in-out infinite}
+@keyframes shade{50%{scale:.82 .8;opacity:.6}}
+.tilt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translateZ(90px) scale(.96);filter:drop-shadow(0 26px 26px rgba(20,40,90,.2));animation:float 6s ease-in-out infinite;pointer-events:none}
+@keyframes float{50%{translate:0 -18px}}
+.block{padding:120px 0 30px;text-align:center}
+.block p{margin-inline:auto}
+.window{perspective:1600px;margin-top:40px}
+.window img{display:block;width:100%;border-radius:22px;border:1px solid var(--line);box-shadow:0 40px 90px rgba(20,32,70,.18),0 8px 0 #dfe4f0;transform:rotateX(var(--tip,26deg)) scale(var(--zoom,.9));transform-origin:50% 0;will-change:transform}
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px;text-align:left;perspective:1400px}
+.card{position:relative;overflow:hidden;padding:28px;border-radius:20px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow),0 6px 0 #e3e7f2;transform-style:preserve-3d;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .2s}
+.card.wide{grid-column:span 2}
+.card h3{margin:20px 0 8px;font-size:20px;letter-spacing:-.01em;transform:translateZ(28px)}
+.card p{margin:0;font-size:15px;transform:translateZ(16px)}
+.ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--accent);transform:translateZ(50px);box-shadow:0 6px 0 #cfe0fb}
+.ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px;text-align:left;counter-reset:s;perspective:1400px}
+.steps .card::after{counter-increment:s;content:counter(s);position:absolute;right:18px;bottom:-30px;font-size:130px;font-weight:800;line-height:1;color:var(--soft)}
+.steps h3{margin-top:0}
+.final{margin:120px auto 30px;padding:20px;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;text-align:left;border-radius:28px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow),0 8px 0 #e3e7f2}
+.final>div{padding:30px}
+.final .stage{aspect-ratio:1/.85}
+footer{position:relative;z-index:2;text-align:center;color:var(--muted);font-size:13.5px;padding:30px 16px 44px}
+.reveal{opacity:0;translate:0 50px;rotate:x 18deg;transition:opacity .8s cubic-bezier(.2,.7,.2,1),translate .8s cubic-bezier(.2,.7,.2,1),rotate .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.seen{opacity:1;translate:0 0;rotate:x 0deg}
+@media(max-width:900px){
+  nav a:not(.btn){display:none}
+  h1{font-size:clamp(34px,9vw,52px)}
+  .split{grid-template-columns:1fr;min-height:0;gap:6px;padding:96px 0 10px}
+  .split .stage,.split.flip .stage{order:0;width:min(440px,100%);margin:0 auto}
+  .split .copy,.split.flip .copy{order:1}
+  .split + .split{padding-top:60px}
+  .bento,.steps,.final{grid-template-columns:1fr}
+  .card.wide{grid-column:auto}
+  .block{padding-top:80px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}.reveal{opacity:1;translate:0 0;rotate:none}.window img{transform:none}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<header>
+  <a class="brand" href="#bosh"><img src="logo.png" alt="">Aida</a>
+  <nav>
+    <a href="#ovoz">Ovoz</a><a href="#baza">Baza</a><a href="#zayavka">Zayavka</a><a href="#panel">Dashboard</a>
+    <a class="btn" data-dashboard href="../login">Dashboardga kirish</a>
+  </nav>
+</header>
+
+<main>
+<section class="wrap split" id="bosh">
+  <div class="copy reveal">
+    <span class="tag">AI sotuv yordamchisi</span>
+    <h1>Mijozlaringiz bilan <em>Aida gaplashadi</em></h1>
+    <p>Yozib ham, ovozda ham javob beradi. Narx va ombor ma'lumotini bazangizdan oladi, buyurtmani operatorga yetkazadi.</p>
+    <div class="actions"><a class="btn" data-dashboard href="../login">Dashboardga kirish</a><a class="btn ghost" href="#ovoz">Qanday ishlaydi</a></div>
+    <div class="facts"><div><b>3 til</b>o'zbek, rus, ingliz</div><div><b>20 daq.</b>jonli suhbat</div><div><b>3 xil AI</b>Gemini, OpenAI, Claude</div></div>
+  </div>
+  <div class="stage"><div class="tilt"><i class="halo"></i><i class="orbit"></i><i class="floor"></i><img src="images/robot-3d.webp" alt="Naushnik taqqan yordamchi robotning" width="1024" height="1024" fetchpriority="high"></div></div>
+</section>
+
+<section class="wrap split flip" id="ovoz">
+  <div class="copy reveal"><span class="tag">Ovozli suhbat</span><h2>Telefondagidek <em>gaplashing</em></h2><p>Qo'ng'iroq tugmasini bosasiz va gapirasiz. Aida eshitadi, o'ylaydi va ovozda javob beradi.</p><ul><li>Brauzerning o'zida, dastur o'rnatmasdan</li><li>Gapini bo'lib savol berish mumkin</li><li>Aytilgan gaplar ekranda ko'rinadi</li></ul></div>
+  <div class="stage"><div class="tilt"><i class="halo"></i><i class="orbit"></i><i class="floor"></i><img src="images/ovoz-3d.webp" alt="Ovoz to'lqinlari tarqalayotgan telefonning" width="1024" height="1024" loading="lazy"></div></div>
+</section>
+
+<section class="wrap split" id="baza">
+  <div class="copy reveal"><span class="tag">Ma'lumotlar bazasi</span><h2>Javoblar <em>sizning bazangizdan</em></h2><p>Bazani ulaysiz, Aida narx, o'lcham va ombordagi sonni o'sha yerdan o'qiydi.</p><ul><li>PostgreSQL va MySQL</li><li>Har bir foydalanuvchining bazasi o'ziniki</li><li>Bazaga yozish faqat sizning tasdig'ingiz bilan</li></ul></div>
+  <div class="stage"><div class="tilt"><i class="halo"></i><i class="orbit"></i><i class="floor"></i><img src="images/baza-3d.webp" alt="Ma'lumotlar bazasining" width="1024" height="1024" loading="lazy"></div></div>
+</section>
+
+<section class="wrap split flip" id="zayavka">
+  <div class="copy reveal"><span class="tag">Zayavka</span><h2>Buyurtma <em>yo'qolib ketmaydi</em></h2><p>Aida ism, telefon va kerakli tovarni so'rab, tasdiqlatadi. So'ng zayavka operatorni kutadi.</p><ul><li>Tasdiqsiz saqlanmaydi</li><li>Barcha zayavkalar dashboardda</li><li>Holati: yangi, bog'lanildi, bajarildi</li></ul></div>
+  <div class="stage"><div class="tilt"><i class="halo"></i><i class="orbit"></i><i class="floor"></i><img src="images/zayavka-3d.webp" alt="Qo'ng'iroqcha va zayavkalar ro'yxatining" width="1024" height="1024" loading="lazy"></div></div>
+</section>
+
+<section class="wrap block" id="panel">
+  <div class="reveal"><span class="tag">Dashboard</span><h2>Hammasi <em>bitta joyda</em></h2><p>Suhbat, do'kon, zayavkalar va sozlamalar. Kod yozish shart emas.</p></div>
+  <div class="window"><img src="images/dashboard.jpg" alt="Aida dashboardi: menyu, suhbat oynasi va kunlik ko'rsatkichlar (namuna ma'lumot)" loading="lazy"></div>
+  <div class="bento">
+    <div class="card reveal wide"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span><h3>AI va ovozni o'zingiz tanlaysiz</h3><p>Gemini, OpenAI yoki Claude. Eshitish va gapirish uchun Gemini, OpenAI yoki VoiceLab.</p></div>
+    <div class="card reveal"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4M13 7l4 4"/></svg></span><h3>Xulq-atvor</h3><p>Aida qanday gapirishini oddiy so'zlar bilan yozasiz.</p></div>
+    <div class="card reveal"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6M18 14c2 .8 3 2.8 3 6"/></svg></span><h3>Foydalanuvchilar</h3><p>Bosh admin login va parol beradi.</p></div>
+    <div class="card reveal wide"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3ZM9 12l2 2 4-4"/></svg></span><h3>Ma'lumotingiz nazoratingizda</h3><p>Har bir foydalanuvchi faqat o'z bazasi va o'z API kaliti bilan ishlaydi.</p></div>
+  </div>
+</section>
+
+<section class="wrap block">
+  <div class="reveal"><span class="tag">Boshlash</span><h2>Uch qadamda <em>ishga tushiring</em></h2></div>
+  <div class="steps">
+    <div class="card reveal"><h3>Login oling</h3><p>Bosh admin sizga login va parol beradi.</p></div>
+    <div class="card reveal"><h3>Baza va kalitni ulang</h3><p>O'z bazangiz havolasini va AI kalitingizni kiriting.</p></div>
+    <div class="card reveal"><h3>Gaplashing</h3><p>Yozib yoki qo'ng'iroq tugmasi bilan sinab ko'ring.</p></div>
+  </div>
+</section>
+
+<section class="wrap final">
+  <div class="reveal"><span class="tag">Tayyor</span><h2>Aida bilan <em>hoziroq boshlang</em></h2><p>Dashboardga kiring va Aida bilan gaplashib ko'ring.</p>
+    <div class="actions"><a class="btn" data-dashboard href="../login">Dashboardga kirish</a></div></div>
+  <div class="stage"><div class="tilt"><i class="halo"></i><i class="orbit"></i><i class="floor"></i><img src="images/robot-3d.webp" alt="Yordamchi robotning" width="1024" height="1024" loading="lazy"></div></div>
+</section>
+</main>
+<footer>© 2026 Aida. Aida sun'iy intellekt, u xato qilishi mumkin.</footer>
+
+<script>
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Opened as a file from this computer, the dashboard is the local server.
+if (location.protocol === 'file:') document.querySelectorAll('[data-dashboard]').forEach(a => a.href = 'http://localhost:8002/login');
+const watcher = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); watcher.unobserve(e.target); } }), {threshold: .1});
+document.querySelectorAll('.reveal').forEach(e => watcher.observe(e));
+const bar = document.getElementById('progress'), shot = document.querySelector('.window img');
+function scrolled() {
+  bar.style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`;
+  if (calm) return;
+  // The dashboard stands up as it comes into view.
+  const r = shot.parentElement.getBoundingClientRect(), k = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * .85)));
+  shot.style.setProperty('--tip', (34 * (1 - k)).toFixed(2) + 'deg');
+  shot.style.setProperty('--zoom', (.86 + .14 * k).toFixed(3));
+}
+addEventListener('scroll', scrolled, {passive: true}); scrolled();
+if (!calm) {
+  // The pictures lean toward the pointer, turn as they pass, and can be dragged round.
+  let px = 0, py = 0;
+  addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
+  const stages = [...document.querySelectorAll('.stage')].map(el => {
+    const s = {el, turn: 0, tip: 0, held: null};
+    el.onpointerdown = e => { s.held = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); };
+    el.onpointermove = e => { if (!s.held) return; s.turn = Math.max(-45, Math.min(45, s.turn + (e.clientX - s.held[0]) * .3)); s.tip = Math.max(-28, Math.min(28, s.tip - (e.clientY - s.held[1]) * .2)); s.held = [e.clientX, e.clientY]; };
+    el.onpointerup = el.onpointercancel = () => s.held = null;
+    return s;
+  });
+  (function turn() {
+    for (const s of stages) {
+      const r = s.el.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > innerHeight + 100) continue;
+      if (!s.held) { s.turn *= .94; s.tip *= .94; }
+      const away = (r.top + r.height / 2) / innerHeight - .5, side = s.el.parentElement.classList.contains('flip') ? 1 : -1;
+      s.el.style.setProperty('--ry', (s.turn + px * 24 + side * away * 22).toFixed(2) + 'deg');
+      s.el.style.setProperty('--rx', (s.tip - py * 14 + away * 14).toFixed(2) + 'deg');
+    }
+    requestAnimationFrame(turn);
+  })();
+}
+if (!calm && matchMedia('(pointer:fine)').matches) for (const c of document.querySelectorAll('.card')) {
+  c.onpointermove = e => { const r = c.getBoundingClientRect(); c.style.setProperty('--ry', ((e.clientX - r.x) / r.width - .5) * 12 + 'deg'); c.style.setProperty('--rx', (.5 - (e.clientY - r.y) / r.height) * 12 + 'deg'); };
+  c.onpointerleave = () => { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); };
+}
+</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
+import {RoundedBoxGeometry} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm';
+import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js/+esm';
+
+const canvas = document.getElementById('scene');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true}); }
+catch (e) { canvas.remove(); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 100);
+camera.position.z = 20;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd4ff, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(4, 7, 8); scene.add(sun);
+
+const paint = (color, extra = {}) => new THREE.MeshPhysicalMaterial({color, roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .18, envMapIntensity: .75, ...extra});
+const blue = paint(0x1f7bff), pale = paint(0xbcd7ff), white = paint(0xf6f9ff), green = paint(0x2fb350), dark = paint(0x16213a), gold = paint(0xffb02e);
+function mesh(geometry, material, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); parent?.add(m); return m; }
+const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 6, r);
+// Small shapes at many depths, drifting past as the page moves.
+const bits = []; let seed = 11; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const shapes = [new THREE.SphereGeometry(.22, 32, 32), new THREE.TorusGeometry(.24, .09, 20, 48), box(.38, .38, .38, .09), new THREE.CapsuleGeometry(.12, .28, 8, 20)];
+for (let i = 0; i < 26; i++) { const b = mesh(shapes[i % 4], [pale, blue, pale, green, pale][i % 5], 0, 0, 0, scene); b.userData = {x: (random() > .5 ? 1 : -1) * (.78 + random() * .3), y: random(), z: -2 - random() * 12, s: .5 + random() * .8, spin: .2 + random() * .6}; bits.push(b); }
+
+let px = 0, py = 0, half = 0;
+function size() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); half = Math.tan(THREE.MathUtils.degToRad(15)) * 20; }
+addEventListener('resize', () => { size(); if (calm) tick(0); });
+addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
+function tick(ms) {
+  const t = calm ? 1.3 : ms / 1000;
+  const wide = half * camera.aspect, down = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  bits.forEach((b, i) => {
+    const deep = (20 - b.userData.z) / 20, y = ((b.userData.y + down * (1.6 + i % 3) + t * .006) % 1) * 2.4 - 1.2;
+    b.position.set(b.userData.x * wide * deep + px * b.userData.z * .12, y * half * deep, b.userData.z);
+    b.scale.setScalar(b.userData.s); b.rotation.set(t * b.userData.spin, t * b.userData.spin * .6 + i, 0);
+  });
+  renderer.render(scene, camera);
+  if (!calm) requestAnimationFrame(tick);
+}
+size(); tick(0);
+if (calm) addEventListener('scroll', () => tick(0), {passive: true});
+</script>
+</body>
+</html>

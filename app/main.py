@@ -18,6 +18,7 @@ from .routers import (
     click,
     console,
     customers,
+    knowledge,
     orders,
     payme,
     payments,
@@ -86,7 +87,7 @@ def create_app(
     app = FastAPI(
         title="Aida Store Backend", version="0.1.0", description=DESCRIPTION, lifespan=lifespan
     )
-    for module in (products, orders, customers, admin, telephony):
+    for module in (products, orders, customers, admin, telephony, knowledge):
         app.include_router(module.router, dependencies=[Depends(require_api_key)])
     # Opened by customers and payment gateways. The gateways prove who they are.
     for module in (payments, click, payme):

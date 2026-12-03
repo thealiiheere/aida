@@ -258,35 +258,41 @@ The key needs the `tts:realtime` and `stt:realtime` permissions. `VOICELAB_VOICE
 
 ### Over Bluetooth, on your own phone
 
-Instead of a Twilio number, Aida can answer an ordinary mobile phone, with its SIM card, joined to a computer over Bluetooth the way a car's hands-free kit is. Customers call your normal local number.
+Instead of a Twilio number, Aida can answer an ordinary mobile phone, with its SIM card, joined to a computer over Bluetooth the way a car's hands-free kit is. Customers call your normal number.
 
-It needs **Linux**: a Raspberry Pi 4 or 5, or an old laptop, near the phone and always on. Windows doesn't let programs answer a phone's calls. The phone can be Android or iPhone.
+It needs **Linux on a real machine with a Bluetooth adapter**, near the phone and always on: a mini PC, an old laptop or a Raspberry Pi 4/5, with Ubuntu. **A rented cloud server (VPS) has no Bluetooth and cannot do this.** A USB Bluetooth adapter (CSR, Intel, Realtek or Broadcom) works if the machine has none. Windows doesn't let programs answer a phone's calls. The phone can be Android or iPhone.
 
-**The quick way.** Copy the project folder to the Pi (with your `.env`) and run:
+**The quick way.** Copy the project folder to the machine (with your `.env`) and run:
 
 ```
 bash deploy/setup-pi.sh
+sudo reboot
 ```
 
-It installs everything below, and sets up the store, the Telegram chat and the phone line to start at boot and restart if they stop. At the end it prints how to pair the phone and check the keys. Logs: `journalctl --user -u aida-phone -f` (or `aida-store`, `aida-chat`).
+It installs everything, and sets up the store, the Telegram chat, the phone line and the dashboard to start at boot and restart if they stop. Then pair the phone (it prints how), and ask the machine what is still missing:
+
+```
+uv run --group bluetooth python -m voice.bluetooth_check
+```
+
+Each line says OK or FAIL, and a FAIL says what to do. The phone line itself waits for the phone to come back if it walks out of range, and switches its oFono modem on by itself. Logs: `journalctl --user -u aida-phone -f` (or `aida-store`, `aida-chat`, `aida-dashboard`).
+
+**What a call uses.** The AI and voice are `VOICE_ENGINE=gemini_live` (only `GEMINI_API_KEY` is needed). The owner's instructions, voice, language and connected database are read from the dashboard (`studio/data/`) at the start of every call, so a change there applies to the next call. Requests left by phone appear in the dashboard's list, and finished calls under Do'kon, Qo'ng'iroqlar. The dashboard listens on this machine only; reach it with `ssh -L 8002:localhost:8002 user@machine`.
 
 **By hand:**
 
-1. Install the Bluetooth hands-free stack. On Raspberry Pi OS or Debian:
+1. Install the Bluetooth hands-free stack. On Ubuntu or Debian:
 
    ```
-   sudo apt install bluez ofono pulseaudio-module-bluetooth
+   sudo apt install bluez ofono pulseaudio pulseaudio-module-bluetooth pulseaudio-utils
    ```
 
-   With PipeWire instead of PulseAudio, install `pipewire-pulse` and `libspa-0.2-bluetooth`, and set PipeWire to use oFono for hands-free calls.
+   On Arch: `sudo pacman -S bluez bluez-utils ofono libpulse pipewire-pulse wireplumber`, then `sudo systemctl enable --now bluetooth ofono`. `deploy/setup-pi.sh` does this for apt and pacman alike.
+
+   PulseAudio needs `load-module module-bluetooth-discover headset=ofono` (the setup script writes it to `~/.config/pulse/default.pa`). With PipeWire instead, install `pipewire-pulse`, `libspa-0.2-bluetooth` and `wireplumber`, and set `bluez5.hfphsp-backend = "ofono"`.
 2. Pair the phone: `bluetoothctl`, then `scan on`, `pair <address>`, `trust <address>`, `connect <address>`. On the phone, allow calls and contacts for this device.
-3. Check that oFono sees it: `dbus-send --system --print-reply --dest=org.ofono / org.ofono.Manager.GetModems` should list a modem with `org.ofono.VoiceCallManager`. If the modem isn't powered or online, oFono's `enable-modem` and `online-modem` test scripts turn it on.
-4. Put the store backend's address in `BACKEND_URL` (the store can run on another computer) and the speech settings in `.env`.
-5. Start the line:
-
-   ```
-   uv run --group bluetooth python -m voice.bluetooth
-   ```
+3. `uv run --group bluetooth python -m voice.bluetooth_check`.
+4. Start the line: `uv run --group bluetooth python -m voice.bluetooth`.
 
 When a call rings, Aida answers it, and the call is handled exactly like a Twilio one, with the same summaries and Telegram messages. `VOICE_PUBLIC_URL`, `TWILIO_AUTH_TOKEN` and a tunnel aren't needed.
 
@@ -296,7 +302,8 @@ Differences from Twilio:
 - **No transfer to `ADMIN_PHONE`.** A hand-over goes to the admin on Telegram, and Aida tells the caller they'll be contacted.
 - **The phone must stay within Bluetooth range**, about 10 metres, and charged.
 - **Bluetooth call audio is narrowband**, like an ordinary phone call.
-- **Not tried on real hardware.** The bridge is tested with a simulated phone. The D-Bus calls follow oFono's documented API, and the audio uses PulseAudio's `parec` and `pacat`, but the first real call may need adjusting.
+- **Every call is answered**, including personal ones.
+- **Not tried on real hardware.** The bridge is tested with a simulated phone. The D-Bus calls follow oFono's documented API, and the audio uses PulseAudio's `parec` and `pacat`, but the first real call may need adjusting: `bluetooth_check` and the log say where.
 
 ### What happens on a call
 
@@ -332,6 +339,59 @@ This server's own share measures about 60 ms in the tests. The rest is the provi
 - **One process.** Live calls are kept in memory, so run a single worker.
 - **Caller ID can be faked.** A spoofed number could place an unpaid order for someone else's account. The payment link still only goes to the linked Telegram chat.
 - **Callers are transcribed.** Every transcript is stored in the database and sent to Claude to be summarised. Transcripts of calls with an order also go to the admin's Telegram. Check whether you must tell callers.
+
+## A SIP number
+
+The dashboard (`studio`) answers a bought SIP number by itself: no Twilio and no tunnel. Each account has its own number in the **Telefon (SIP)** tab, and a call is answered by that account's own AI, instructions, voice and database, with Gemini Live (the account needs a Gemini key).
+
+### Before you buy
+
+Ask the provider for these. Aida needs every one:
+
+| | |
+|---|---|
+| **Registration** | The number registers with a login and password (SIP REGISTER, digest auth). Not "IP-based trunk only". |
+| **UDP** | SIP over UDP, usually port 5060. TCP, TLS and SRTP aren't supported. |
+| **G.711** | PCMA (A-law) or PCMU (mu-law) audio. A G.729-only line can't be answered. |
+| **Their addresses** | Which IPs their calls come from, if not the server you register with. These go in "Provayderning boshqa IP manzillari". |
+| **Symmetric RTP** | Only if Aida runs behind NAT (a home router, a Pi): they must send the call's sound back to where it comes from. Most do. |
+
+Then they give you a server name, a port, a SIP login (often the number) and a password. Some also give a separate auth login.
+
+### Where to run it
+
+On a computer that **stays on and keeps a steady address**. A small VPS with a public IP is best: nothing else to set up. A machine at home behind a router also works, because Aida learns its outside address from the provider and keeps the router's door open every 25 seconds.
+
+**Not on Render's free plan.** It sleeps after 15 minutes without web visitors, which takes the number offline. Its disk is wiped on every restart, which loses the SIP settings. And it takes no incoming UDP, so calls rely on NAT tricks.
+
+On a VPS:
+
+```
+uv run python -m studio.hosted
+```
+
+with `TELEGRAM_BOT_TOKEN`, `ADMIN_LOGIN` and `STUDIO_PASSWORD` set (see `render.yaml` for the rest). The dashboard is at `/admin/`.
+
+**Firewall.** The call's sound uses UDP ports **40000–40099** (change them with `SIP_RTP_PORTS=50000-50099`). Allow those in, for example `sudo ufw allow 40000:40099/udp`, plus the cloud's own firewall (AWS security group and the like). The SIP connection itself goes out to the provider and needs nothing opened.
+
+**AWS, Google Cloud and other 1:1 NAT hosts:** put the server's public IP in "Tashqi IP manzil".
+
+### Connect it
+
+1. Dashboard → **Telefon (SIP)**. Fill in the server, port, SIP login and password, tick **SIP raqamni yoqish**, and press **Saqlash**.
+2. Wait for **Ulangan: qo'ng'iroq qabul qilinadi**. If it says **Ulanmadi**, the reason follows: wrong password, server not found, or no answer (check the address, the port and the firewall).
+3. Call the number. Finished calls are listed under the form with their transcript.
+
+If calls ring but nothing answers, look at the note after the status. It shows the address a call came from when that address wasn't the provider's. Add it to "Provayderning boshqa IP manzillari" (IPs or ranges like `198.51.100.0/24`, comma-separated).
+
+### Limits
+
+- **One call at a time per number.** A second caller hears busy.
+- **Twenty minutes per call** at most.
+- **Aida can't change the database on the phone.** Nobody is at the screen to confirm. She can still look things up and leave requests.
+- **Keypad presses are ignored.**
+- **Ordinary accounts** may only use providers out on the internet. The chief admin may also use one on the local network.
+- **Tested against a simulated provider**, including logins, NAT, mid-call refreshes and hang-ups from either side. Try a call from a real phone before handing out the number.
 
 ## Turn on Telegram
 

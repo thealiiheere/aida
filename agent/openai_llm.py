@@ -60,6 +60,8 @@ def to_openai(system: list[dict], tools: list[dict], conversation: Conversation)
                     "id": b["id"],
                     "type": "function",
                     "function": {"name": b["name"], "arguments": json.dumps(b["input"])},
+                    # Gemini's thought signature, which it wants back with the call.
+                    **({"extra_content": b["extra_content"]} if "extra_content" in b else {}),
                 }
                 for b in blocks
                 if b["type"] == "tool_use"
@@ -192,11 +194,20 @@ class OpenAiLlm:
                         refusal.append(piece)
                     for call in delta.get("tool_calls") or []:
                         empty = {"id": "", "name": "", "args": ""}
-                        slot = calls.setdefault(call.get("index", 0), empty)
+                        index = call.get("index", 0)
+                        # Gemini sends calls made together under one index, told apart
+                        # only by their ids.
+                        if (new := call.get("id")) and calls.get(index, empty)["id"] not in ("", new):
+                            index = next(
+                                (i for i, c in calls.items() if c["id"] == new), max(calls) + 1
+                            )
+                        slot = calls.setdefault(index, empty)
                         function = call.get("function") or {}
                         slot["id"] = call.get("id") or slot["id"]
                         slot["name"] += function.get("name") or ""
                         slot["args"] += function.get("arguments") or ""
+                        if extra := call.get("extra_content"):
+                            slot["extra_content"] = extra
                     finish = choice.get("finish_reason") or finish
         if refusal:
             return Reply([], "refusal")
@@ -211,6 +222,8 @@ class OpenAiLlm:
                     "input": json.loads(slot["args"] or "{}"),
                 }
             )
+            if "extra_content" in slot:
+                content[-1]["extra_content"] = slot["extra_content"]
         stop = STOP_REASONS.get(finish or "", "end_turn")
         if calls and stop == "end_turn":
             stop = "tool_use"
@@ -224,7 +237,10 @@ class _Retryable(Exception):
 def _problem(status: int, body: bytes) -> Exception:
     """An error to report, without the key. 4xx other than rate limits aren't retried."""
     try:
-        error = json.loads(body).get("error") or {}
+        parsed = json.loads(body)
+        if isinstance(parsed, list) and parsed:  # Gemini wraps its errors in a list
+            parsed = parsed[0]
+        error = parsed.get("error") or {}
     except (ValueError, AttributeError):
         error = {}
     kind = error.get("code") or error.get("type") or ""

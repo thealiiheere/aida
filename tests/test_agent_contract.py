@@ -36,6 +36,7 @@ def test_prompt_and_schemas_agree(prompt, definitions):
         name: {
             part.split(":")[0].strip(" ?"): "?" in part.split(":")[0]
             for part in signature.split(", ")
+            if part
         }
         for name, signature in re.findall(r"^- `(\w+)\((.*)\)`:", prompt, re.MULTILINE)
     }

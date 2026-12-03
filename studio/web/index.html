@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aida</title>
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+:root{color-scheme:light;--bg:#f7f8fc;--card:#fff;--field:#f4f6fb;--text:#131a2e;--muted:#77809a;--line:#e8ebf3;--accent:#1f7bff;--soft:#eaf2ff;--in:#eef0f6;--bad:#e5484d;--ok:#2fb350;--shadow:0 1px 2px rgba(20,32,70,.04),0 6px 22px rgba(20,32,70,.04)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;font:14.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:grid;grid-template-columns:272px minmax(0,1fr)}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px}
+button{cursor:pointer;display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:600;transition:background .15s,border-color .15s,filter .15s}
+button:hover{border-color:#cdd5ea}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+textarea{resize:vertical}
+input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--accent);flex:none}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent);flex:1;min-width:160px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{filter:brightness(1.07)}
+
+header{display:flex;flex-direction:column;min-height:0;background:var(--card);border-right:1px solid var(--line);padding:0 22px}
+.brand{display:flex;gap:14px;align-items:center;padding:28px 6px 24px;border-bottom:1px solid var(--line)}
+.brand img{width:52px;height:52px;border-radius:15px;border:1px solid var(--line)}
+.brand b{display:block;font-size:27px;line-height:1.15;letter-spacing:-.02em}
+.brand small{display:block;color:var(--muted);font-size:13px}
+nav{display:flex;flex-direction:column;gap:6px;padding:22px 0;overflow-y:auto}
+nav button{justify-content:flex-start;gap:16px;padding:13px 16px;border-color:transparent;background:none;font-weight:500;font-size:15px;text-align:left;color:#2b3350}
+nav button:hover{border-color:transparent;background:var(--field)}
+nav button.on{background:var(--soft);color:var(--accent);font-weight:700}
+nav .avatar{display:grid;place-items:center}
+nav .avatar svg{width:25px;height:25px}
+nav b{font-weight:inherit}
+nav small{display:none}
+#account{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:14px 14px;align-items:center;padding:22px 0;border-top:1px solid var(--line)}
+#initial{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:#fff;font-weight:700;text-transform:uppercase}
+#whoami{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#whoami small{display:block;font-weight:500;color:var(--muted)}
+#account button{grid-column:1/-1;padding:13px}
+
+main{min-width:0;min-height:0;overflow-y:auto}
+section{display:none}
+section.on{display:block;max-width:1040px;margin:0 auto;padding:30px 28px 48px}
+h1{margin:0 0 20px;font-size:25px;letter-spacing:-.02em}
+h2{margin:0 0 6px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+label{display:block;margin-bottom:14px;font-weight:600;font-size:13.5px}
+label>input,label>select,label>textarea{display:block;width:100%;margin-top:6px;font-weight:400;font-size:14.5px}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400;margin:0}
+label.check>input{width:18px;margin:0}
+.hint{color:var(--muted);font-size:13px}
+p.hint{margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+code{font:12.5px ui-monospace,Consolas,monospace;background:var(--field);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+details[open]>summary{margin-bottom:14px}
+pre{margin:8px 0;white-space:pre-wrap;font:12.5px/1.55 ui-monospace,Consolas,monospace;background:var(--field);border-radius:10px;padding:10px 12px}
+
+/* The conversation: a card, with today's numbers beside it. */
+section#chat.on{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);gap:14px 14px;height:100%;max-width:1500px;padding:18px 20px 22px}
+.top{grid-column:1/-1;display:flex;justify-content:flex-end}
+#bell{position:relative;width:44px;height:44px;padding:0;border-color:transparent;background:none}
+#bell.news::after{content:"";position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
+.chatcard,#today{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);min-height:0}
+.chatcard{position:relative;display:flex;flex-direction:column;overflow:hidden}
+.chatbar{display:flex;gap:20px;align-items:center;padding:18px 28px;border-bottom:1px solid var(--line)}
+.robot{display:block;flex:none;border-radius:50%;background:#bcd9ff url(robot.webp) no-repeat 48% 33%/210% auto}
+.chatbar .robot{width:68px;height:68px}
+.peer{flex:1;min-width:0}
+.peer b{display:block;font-size:20px}
+#state,#typing{display:flex;gap:8px;align-items:center;font-size:14.5px;color:var(--muted)}
+#state::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--bad)}
+#state.ok{color:var(--ok)}
+#state.ok::before{background:var(--ok)}
+#typing{display:none;color:var(--accent)}
+.chatbar.busy #typing{display:flex}
+.chatbar.busy #state{display:none}
+#engine{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:9px 14px;white-space:nowrap}
+#engine:empty{display:none}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:24px 26px}
+#log:empty::before{content:"Xabar yozing yoki qo'ng'iroq tugmasini bosing";margin:auto;color:var(--muted);text-align:center}
+.msg{position:relative;align-self:flex-start;max-width:min(72%,560px);padding:12px 18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.msg:empty{display:none}
+.msg.aida{margin-left:74px;background:var(--in);min-height:44px}
+.msg.aida::before{content:"";position:absolute;left:-74px;top:0;width:56px;height:56px;border-radius:50%;background:#bcd9ff url(robot.webp) no-repeat 48% 33%/210% auto}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-radius:14px 14px 3px 14px}
+.msg.aida::after,.msg.user::after{content:attr(data-time);float:right;margin:9px -4px -4px 14px;font-size:11.5px;line-height:1;color:var(--muted)}
+.msg.user::after{content:attr(data-time) "  ✓";color:rgba(255,255,255,.82)}
+.msg.info,.msg.error{align-self:center;max-width:90%;background:var(--field);color:var(--muted);font-size:13px;text-align:center;padding:7px 16px;border-radius:99px}
+.msg.error{background:#fdecee;color:var(--bad);border-radius:12px}
+.msg.confirm{max-width:min(92%,560px);background:var(--soft);border:1px solid #bcd6ff}
+.composer{display:flex;gap:14px;align-items:center;padding:18px 20px;border-top:1px solid var(--line)}
+.field{flex:1;display:flex;align-items:center;min-width:0;border:1px solid var(--line);border-radius:14px;padding:0 8px;background:var(--card)}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+#text{flex:1;min-width:0;border:0;background:none;box-shadow:none;padding:16px 10px;font-size:15px}
+.toggle{order:-1;margin:0;cursor:pointer;color:var(--muted);width:40px;height:40px;border-radius:10px;display:grid;place-items:center}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle:has(input:checked){color:var(--accent);background:var(--soft)}
+.toggle:has(input:focus-visible){outline:2px solid var(--accent)}
+.round{flex:none;height:56px}
+#send,#voice{width:56px;padding:0;border-radius:50%;border-color:transparent}
+#voice{background:var(--soft);color:var(--accent)}
+#send{display:none;background:var(--accent);color:#fff}
+#voice.rec{background:var(--bad);color:#fff}
+.composer:has(#text:not(:placeholder-shown)) #send{display:inline-flex}
+.composer:has(#text:not(:placeholder-shown)) #voice:not(.rec){display:none}
+#live{padding:0 28px;background:var(--ok);border-color:var(--ok);color:#fff;font-size:15px}
+#live:hover{filter:brightness(1.06)}
+#live.rec{background:var(--bad);border-color:var(--bad)}
+#live .alt,#voice .alt{display:none}
+#live.rec .alt,#voice.rec .alt{display:block}
+#live.rec .main,#voice.rec .main{display:none}
+#today{padding:24px 18px;overflow-y:auto}
+#today h2{display:flex;gap:12px;align-items:center;margin:0 8px}
+#today h2 svg{color:var(--accent)}
+#day{margin:6px 8px 20px;color:var(--muted)}
+.metric{display:flex;gap:18px;align-items:center;width:100%;justify-content:flex-start;text-align:left;padding:18px;margin-bottom:14px;border-radius:16px}
+.metric i{width:68px;height:68px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--accent)}
+.metric i.g{background:#e8f6ea;color:var(--ok)}
+.metric i svg{width:34px;height:34px}
+.metric span{font-weight:500}
+.metric b{display:block;font-size:26px;letter-spacing:-.02em;margin-top:2px}
+
+#call{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;background:linear-gradient(180deg,#fff,#eef4ff);text-align:center}
+#orb{width:140px;height:140px;border-radius:50%;margin-bottom:16px;box-shadow:0 0 0 calc(var(--level,0) * 1px) rgba(31,123,255,.18);transition:box-shadow .1s}
+#orb.talking{box-shadow:0 0 0 16px rgba(47,179,80,.3)}
+#call b{font-size:24px}
+#callState{font-size:15px;color:var(--accent)}
+#callTime{font-size:13px;color:var(--muted)}
+#caption{min-height:3em;max-width:520px;margin:14px 0;font-size:16px;overflow:hidden}
+#hangup{width:68px;height:68px;border-radius:50%;border:0;background:var(--bad);color:#fff;padding:0;flex:none}
+#hangup svg{width:30px;height:30px;stroke-width:2.2}
+
+meter{width:100%;height:12px;margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th{color:var(--muted);font-size:12.5px;font-weight:600}
+th,td{border-bottom:1px solid var(--line);padding:13px 10px;text-align:left;vertical-align:top;white-space:pre-line}
+tbody tr:last-child td{border-bottom:0}
+td select{padding:6px 10px;font-size:13px}
+td .row{gap:6px}td .row button{padding:6px 11px;font-size:12.5px}
+table:has(tbody:empty) thead{display:none}
+tbody:empty::after{content:"Hozircha zayavka yo'q.";display:block;padding:24px 8px;color:var(--muted)}
+#userRows:empty::after{content:""}
+.scroll{overflow-x:auto}
+#botTables{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#botTables label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;border:1px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}
+#botTables label:has(input:checked){background:var(--soft);border-color:var(--accent);color:var(--accent)}
+#live em{font-style:normal}
+.savebar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;padding:12px 0;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border-radius:99px;padding:8px 16px}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.stats .card{margin:0}
+.stats b{display:block;font-size:28px;letter-spacing:-.02em}
+.pick{cursor:pointer}
+.pick:hover{background:var(--field)}
+.line{padding:9px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media(max-width:1180px){
+  section#chat.on{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .top,#today{display:none}
+}
+@media(max-width:760px){
+  body{display:flex;flex-direction:column}
+  main{order:1;flex:1}
+  header{order:2;border-right:0;border-top:1px solid var(--line);padding:0}
+  .brand{display:none}
+  nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;gap:0}
+  nav button{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;text-align:center}
+  nav b{display:block;max-width:100%;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  nav .t{min-width:0;max-width:100%}
+  nav button.on{background:none}
+  #account{position:fixed;top:20px;right:20px;z-index:8;display:flex;border:0;padding:0}
+  #initial,#whoami{display:none}
+  #account button{padding:7px 12px;font-size:12px}
+  section.on{padding:18px 14px 32px}
+  section#chat.on{padding:8px}
+  .chatbar{padding:10px 96px 10px 14px;gap:12px}
+  .chatbar .robot{width:46px;height:46px}
+  #engine{display:none}
+  #log{padding:14px 12px;gap:12px}
+  .msg{max-width:86%;font-size:14.5px}
+  .msg.aida{margin-left:42px}
+  .msg.aida::before{left:-42px;width:34px;height:34px}
+  .composer{gap:8px;padding:10px}
+  .round{height:48px}#send,#voice{width:48px}
+  #live{width:48px;padding:0;border-radius:50%}
+  #live em{display:none}
+}
+dialog{border:0;border-radius:18px;padding:22px 24px;width:min(640px,94vw);box-shadow:0 30px 80px rgba(20,32,70,.3);color:var(--text)}
+dialog::backdrop{background:rgba(20,32,70,.4)}
+#pickList{max-height:300px;overflow-y:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+#pickList button{display:flex;justify-content:space-between;width:100%;border:0;border-radius:0;background:none;text-align:left;padding:10px 14px;font-weight:500;border-bottom:1px solid var(--line)}
+#pickList button:hover{background:var(--soft)}
+#pickList small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.png" alt=""><span><b>Aida</b><small>AI sotuv yordamchisi</small></span></div>
+  <nav>
+    <button data-tab="chat" class="on"><span class="avatar" style="--c:#2f8ae0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></span><span class="t"><b>Suhbat</b><small>Yozing yoki gapiring</small></span></button>
+    <button data-tab="ai"><span class="avatar" style="--c:#8a6ad8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span><span class="t"><b>AI va ovoz</b><small>Model, ovoz, mikrofon</small></span></button>
+    <button data-tab="db"><span class="avatar" style="--c:#2ea58a"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="t"><b>Ma'lumotlar bazasi</b><small>Ulash va jadvallar</small></span></button>
+    <button data-tab="store"><span class="avatar" style="--c:#d65a7a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg></span><span class="t"><b>Do'kon</b><small>Buyurtma, chat, ombor</small></span></button>
+    <button data-tab="req"><span class="avatar" style="--c:#e08a3c"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span><span class="t"><b>Zayavkalar</b><small>Operator uchun</small></span></button>
+    <button data-tab="sip"><span class="avatar" style="--c:#3aa05a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span class="t"><b>Telefon (SIP)</b><small>Raqam ulash, qo'ng'iroqlar</small></span></button>
+    <button data-tab="users" hidden><span class="avatar" style="--c:#5b6ee1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.500 6 6M16 5a3.500 3.500 0 0 1 0 6M18 14c2 .8 3 2.8 3 6"/></svg></span><span class="t"><b>Foydalanuvchilar</b><small>Login va parollar</small></span></button>
+  </nav>
+  <form id="account" method="post" action="logout" hidden><span id="initial"></span><span id="whoami"></span><button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M9 12h10"/></svg>Chiqish</button></form>
+</header>
+<main>
+
+<section id="chat" class="on">
+  <div class="top"><button type="button" id="bell" data-go="req" aria-label="Yangi zayavkalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg></button></div>
+  <div class="chatcard">
+  <div class="chatbar">
+    <span class="robot"></span>
+    <div class="peer"><b>Aida</b><span id="state">Ulanmoqda…</span><span id="typing">yozmoqda…</span></div>
+    <span id="engine"></span>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <div id="call" hidden>
+    <span id="orb" class="robot"></span>
+    <b>Aida</b>
+    <span id="callState">Ulanmoqda…</span>
+    <span id="callTime">00:00</span>
+    <p id="caption" aria-live="polite"></p>
+    <button id="hangup" type="button" aria-label="Qo'ng'iroqni tugatish"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="composer">
+    <div class="field">
+      <input id="text" placeholder="Xabar yozing…" maxlength="4000" aria-label="Xabar" autocomplete="off">
+      <label class="toggle" title="Javobni ovozda o'qisin"><input type="checkbox" id="speak" aria-label="Javobni ovozda o'qisin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></label>
+    </div>
+    <button id="voice" class="round" title="Ovozli xabar" aria-label="Ovozli xabar"><svg class="main" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="alt" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+    <button id="send" class="round" title="Yuborish" aria-label="Yuborish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12Zm7.5 1.5L20 4"/></svg></button>
+    <button id="live" class="round" title="Jonli suhbat" aria-label="Jonli suhbat"><svg class="main" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><svg class="alt" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><em>Qo'ng'iroq</em></button>
+  </div>
+  </div>
+  <aside id="today">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Bugungi ko'rsatkichlar</h2>
+    <div id="day"></div>
+    <button type="button" class="metric" data-go="store"><i class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.500v9L12 21l8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></i><span>Mahsulotlar<b id="mProducts">—</b></span></button>
+    <button type="button" class="metric" data-go="store"><i class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.500v9L12 21l8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9"/></svg></i><span>Ombor qoldig'i<b id="mStock">—</b></span></button>
+    <button type="button" class="metric" data-go="req"><i class=""><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></i><span>Yangi zayavkalar<b id="mRequests">—</b></span></button>
+    <p class="hint" id="todayNote"></p>
+  </aside>
+</section>
+
+<section id="ai">
+  <h1>AI va ovoz</h1>
+  <form id="settings">
+    <div class="card">
+      <h2>Ishlash rejimi</h2>
+      <p class="hint">"Jonli suhbat" shu rejimda ishlaydi. Yozma chat va ovozli xabar doim quyidagi uchta tanlov bilan ishlaydi.</p>
+      <label>Rejim
+        <select name="mode">
+          <option value="live">Gemini Live: bitta model eshitadi, o'ylaydi va gapiradi (eng tez)</option>
+          <option value="pipeline">Bosqichma-bosqich: eshitish, AI va ovozni o'zim tanlayman</option>
+        </select>
+      </label>
+      <div class="grid">
+        <label>Javob beruvchi AI<select name="brain"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option></select></label>
+        <label>Ovozni eshitish<select name="stt"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="voicelab">VoiceLab</option></select></label>
+        <label>Ovozda javob berish<select name="tts"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="voicelab">VoiceLab</option></select></label>
+        <label>Til<select name="language"><option value="uz">O'zbekcha</option><option value="ru">Ruscha</option><option value="en">Inglizcha</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Xulq-atvor</h2>
+      <p class="hint">Aida shu ko'rsatmalarga amal qiladi.</p>
+      <label>AI uchun ko'rsatmalar<textarea name="instructions" rows="4" placeholder="Masalan: Biz kitob do'konimiz. Mijozga doim siz deb murojaat qil."></textarea></label>
+      <label data-admin>Telegram bot
+        <select name="telegram_link">
+          <option value="true">Saytda tanlangan AI, model va ko'rsatmalar bilan ishlasin</option>
+          <option value="false">.env dagi sozlamalar bilan ishlasin</option>
+        </select>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Qo'shimcha</h2>
+      <details>
+        <summary>Ovozlar</summary>
+        <div class="grid">
+          <label>Gemini ovozi (Kore, Puck, Aoede…)<input name="gemini_voice"></label>
+          <label>OpenAI ovozi<input name="openai_voice"></label>
+          <label>VoiceLab ovozi<input name="voicelab_voice"></label>
+        </div>
+      </details>
+      <details data-admin>
+        <summary>Modellar</summary>
+        <div class="grid">
+          <label>Gemini modeli<input name="gemini_model"></label>
+          <label>OpenAI modeli<input name="openai_model"></label>
+          <label>Claude modeli<input name="aida_model"></label>
+          <label>Gemini Live modeli<input name="gemini_live_model"></label>
+          <label>Gemini ovoz modeli<input name="gemini_tts_model"></label>
+          <label>OpenAI eshitish modeli<input name="openai_stt_model"></label>
+          <label>OpenAI ovoz modeli<input name="openai_tts_model"></label>
+        </div>
+      </details>
+      <details>
+        <summary>API kalitlar</summary>
+        <p class="hint">Bo'sh qoldirilgan kalit o'zgarmaydi. Kalitlar shu kompyuterda saqlanadi va sahifaga qaytarilmaydi.<span data-own hidden> AI faqat o'zingizning kalitingiz bilan ishlaydi. Gemini kaliti aistudio.google.com saytida olinadi.</span></p>
+        <div class="grid">
+          <label>Gemini<input type="password" name="gemini_api_key" autocomplete="off"></label>
+          <label>OpenAI<input type="password" name="openai_api_key" autocomplete="off"></label>
+          <label>Claude<input type="password" name="anthropic_api_key" autocomplete="off"></label>
+          <label>VoiceLab<input type="password" name="voicelab_api_key" autocomplete="off"></label>
+        </div>
+      </details>
+    </div>
+    <div class="savebar"><button class="primary">Saqlash</button><span id="saved" class="hint"></span></div>
+  </form>
+  <div class="card">
+    <h2>Mikrofon: begona ovozlarni to'sish</h2>
+    <p><label class="check"><input type="checkbox" id="filter"> Filtrni yoqish (shovqinli joyda)</label></p>
+    <meter id="meter" min="0" max="100" value="0" aria-label="Mikrofon balandligi"></meter>
+    <div class="row">
+      <input type="range" id="gate" min="0" max="100" value="12" aria-label="Sezgirlik chegarasi">
+      <span id="gateValue" class="hint"></span>
+      <button type="button" id="calibrate">Ovozimni o'lchash</button>
+    </div>
+    <p class="hint">Chegaradan past tovushlar AI'ga yuborilmaydi. Mikrofonga yaqin gapiring. Bu ovozingizni tanimaydi: yoningizda xuddi shunday baland gapirgan odam ham eshitiladi. Shovqinli joyda ovozli xabar yoki mikrofonli quloqchin yaxshiroq.</p>
+  </div>
+</section>
+
+<section id="db">
+  <h1>Ma'lumotlar bazasi</h1>
+  <form class="card" id="dbForm">
+    <label>Baza havolasi
+      <input id="dbUrl" type="password" autocomplete="off" placeholder="postgresql://user:parol@host:5432/baza">
+    </label>
+    <p class="hint">PostgreSQL: <code>postgresql://user:parol@host:5432/baza</code><br>MySQL: <code>mysql://user:parol@host:3306/baza</code><span data-admin><br>SQLite: <code>C:\papka\fayl.db</code></span></p>
+    <p class="hint" data-own hidden>Bu sizning shaxsiy bazangiz: uni faqat siz ko'rasiz. Suhbat va Do'kon shu bazadan ishlaydi.</p>
+    <p><label class="check"><input type="checkbox" id="dbWrite"> AI yozishga ham ruxsat so'rasin (qo'shish, o'zgartirish, o'chirish). Har bir amal siz "Tasdiqlash" bosgandagina bajariladi.</label></p>
+    <p><label class="check"><input type="checkbox" id="takeStock" checked> Zayavka "Bajarildi" bo'lganda, so'ralgan mahsulotni bazadagi ombor sonidan avtomatik ayirish. "Bajarildi" dan qaytarilsa, soni qayta qo'shiladi. Baza foydalanuvchisiga yozish huquqi kerak.</label></p>
+    <div class="row">
+      <button class="primary">Ulash</button>
+      <button type="button" id="dbOff">Uzish</button>
+      <span id="dbState" class="hint"></span>
+    </div>
+    <p class="hint">AI o'qigan ma'lumotlar tanlangan AI xizmatiga (Gemini, OpenAI yoki Claude) yuboriladi, va suhbatdosh jadvallardagi hamma narsani so'rashi mumkin. Xavfsizlik uchun faqat kerakli jadvallarga ruxsati bor alohida baza foydalanuvchisidan foydalaning.</p>
+  </form>
+  <div class="card" data-admin>
+    <h2>Telegram botga ko'rinadigan jadvallar</h2>
+    <p class="hint">Botga istalgan odam yoza oladi. Telegram bot va mini ilova faqat shu yerda belgilangan jadvallarni ko'radi: yangi baza ulagach, belgilab Saqlash bosing. Mijozlar va buyurtmalar jadvalini belgilamang.</p>
+    <div id="botTables"></div>
+    <div class="row"><button type="button" id="botSave">Saqlash</button><span id="botSaved" class="hint"></span></div>
+  </div>
+  <div class="card scroll" id="schema"></div>
+</section>
+
+<section id="store">
+  <h1>Do'kon</h1>
+  <div class="chips" id="storeTabs">
+    <button type="button" data-view="overview" class="on">Umumiy</button>
+    <button type="button" data-view="orders">Buyurtmalar</button>
+    <button type="button" data-view="chats" data-admin>Chatlar</button>
+    <button type="button" data-view="calls" data-admin>Qo'ng'iroqlar</button>
+    <button type="button" data-view="shelf">Ombor</button>
+  </div>
+  <p class="hint">Mahsulot, ombor va buyurtmalar ulangan bazangizdan o'qiladi (har 30 soniyada yangilanadi).</p>
+  <div id="storeBody" aria-live="polite"></div>
+</section>
+
+<dialog id="pick">
+  <form method="dialog" id="pickForm">
+    <h2>Qaysi mahsulot ekanini aniqlay olmadim</h2>
+    <p class="hint" id="pickFor"></p>
+    <p class="hint">Zayavkadagi gapdan bitta mahsulotni aniq topib bo'lmadi (masalan rangi aytilmagan). Kerakligini tanlang, ombordan shu ayiriladi.</p>
+    <input id="pickQuery" placeholder="Nomi, rang yoki razmer: masalan «mom jinsi 28»" autocomplete="off">
+    <div id="pickList"></div>
+    <div class="row"><label style="margin:0">Soni <input id="pickCount" type="number" min="1" max="99" value="1" style="width:90px"></label>
+      <button type="button" id="pickSkip">Ombordan ayirmasdan bajarildi</button><button type="button" id="pickClose">Bekor qilish</button></div>
+  </form>
+</dialog>
+
+<section id="req">
+  <h1>Zayavkalar</h1>
+  <div class="card scroll">
+    <div class="row between"><h2>Ro'yxat</h2><button id="reload">Yangilash</button></div>
+    <table><thead><tr><th>#</th><th>Vaqt</th><th>Mijoz</th><th>Telefon</th><th>Nima kerak</th><th>Holat</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+</section>
+<section id="sip">
+  <h1>Telefon (SIP raqam)</h1>
+  <form class="card" id="sipForm">
+    <p><label class="check"><input type="checkbox" id="sipOn"> SIP raqamni yoqish: kiruvchi qo'ng'iroqlarga Aida javob beradi</label></p>
+    <label>Provayder serveri
+      <input id="sipServer" autocomplete="off" placeholder="sip.provayder.uz">
+    </label>
+    <div class="row">
+      <label>Port<input id="sipPort" type="number" min="1" max="65535" value="5060"></label>
+      <label>SIP login (raqam)<input id="sipUser" autocomplete="off" placeholder="998712345678"></label>
+    </div>
+    <label>SIP parol
+      <input id="sipPass" type="password" autocomplete="new-password" placeholder="Bo'sh qoldirilsa, avvalgisi o'zgarmaydi">
+    </label>
+    <details>
+      <summary>Qo'shimcha sozlamalar</summary>
+      <label>Autentifikatsiya logini (login raqamdan farq qilsa)<input id="sipAuth" autocomplete="off"></label>
+      <label>Tashqi IP manzil (server NAT orqasida bo'lsa, masalan AWS)<input id="sipIp" autocomplete="off" placeholder="203.0.113.5"></label>
+      <label>Provayderning boshqa IP manzillari (qo'ng'iroqlar boshqa serverdan kelsa)<input id="sipExtra" autocomplete="off" placeholder="203.0.113.7, 198.51.100.0/24"></label>
+    </details>
+    <div class="row">
+      <button class="primary">Saqlash</button>
+      <span id="sipState" class="hint"></span>
+    </div>
+    <p class="hint">Ma'lumotlarni provayderingiz bergan: server manzili, SIP login va parol. Saqlangach, shu yerda "Ulangan" yozuvi chiqadi. Parol sahifaga qaytarilmaydi.</p>
+    <p class="hint">Qo'ng'iroqqa shu hisobning AI sozlamalari, bazasi va Gemini kaliti bilan javob beriladi (jonli ovoz). Telefonda ma'lumotlar bazasiga yozish tasdiqlanmaydi, shuning uchun u yerda faqat o'qiydi va zayavka oladi. Qo'ng'iroq 20 daqiqadan oshmaydi. Serverda UDP 40000-40099 portlari ochiq bo'lishi kerak.</p>
+  </form>
+  <div class="card scroll"><table><thead><tr><th>Vaqt</th><th>Raqam</th><th>Davomiyligi</th><th>Suhbat</th></tr></thead><tbody id="sipCalls"></tbody></table></div>
+</section>
+
+<section id="users">
+  <h1>Foydalanuvchilar</h1>
+  <form class="card" id="newUser">
+    <h2>Yangi foydalanuvchi</h2>
+    <div class="grid">
+      <label>Login<input name="login" required autocomplete="off" placeholder="masalan: ali"></label>
+      <label>Parol (kamida 8 belgi)<input name="password" required autocomplete="off"></label>
+      <label>Rol<select name="role"><option value="user">Foydalanuvchi</option><option value="admin">Admin</option></select></label>
+    </div>
+    <p class="hint">Foydalanuvchi o'z bazasini o'zi ulaydi va faqat o'z bazasi hamda zayavkalarini ko'radi. AI va ovozni o'zi uchun tanlaydi. Foydalanuvchilar bo'limi faqat adminga ochiq. Parolni saqlashdan oldin yozib oling: keyin ko'rib bo'lmaydi.</p>
+    <div class="row"><button class="primary">Yaratish</button><button type="button" id="generate">Parol o'ylab ber</button><span id="userSaved" class="hint"></span></div>
+  </form>
+  <div class="card scroll"><table><thead><tr><th>Login</th><th>Rol</th><th>Yaratilgan</th><th>Amallar</th></tr></thead><tbody id="userRows"></tbody></table></div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let config = {}, ws, player, playAt = 0, playing = [];
+let mic, recording = null, live = false, liveOn = false, calibrating = null, busy = false;
+let partial = {};
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function typing(on, text = 'yozmoqda…') {
+  $('#typing').textContent = text;
+  $('.chatbar').classList.toggle('busy', on);
+}
+function label(button, text) { $(button).title = text; $(button).setAttribute('aria-label', text); }
+function add(text, cls) {
+  const e = el('div', text, 'msg ' + cls);
+  e.dataset.time = new Date().toLocaleTimeString('uz', {hour: '2-digit', minute: '2-digit', hour12: false});
+  $('#log').append(e);
+  $('#log').scrollTop = 1e9;
+  return e;
+}
+async function api(path, body) {
+  const r = await fetch(path.slice(1), body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (r.status === 401) location.href = 'login';
+  const data = await r.json();
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Xatolik');
+  return data;
+}
+function send(m) {
+  if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; }
+  add('Server bilan aloqa yo\'q.', 'error');
+  return false;
+}
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname + 'ws');
+  ws.onopen = () => { $('#state').textContent = 'onlayn'; $('#state').className = 'ok'; };
+  ws.onclose = e => { if (e.code === 4001) { location.href = 'login'; return; } $('#state').className = ''; $('#state').textContent = 'Aloqa uzildi, qayta ulanmoqda…'; endLive(false); busy = false; typing(false); setTimeout(connect, 2000); };
+  ws.onmessage = e => on(JSON.parse(e.data));
+}
+function on(m) {
+  if (m.type === 'message') add(m.text, m.role);
+  else if (m.type === 'working') working = true;
+  else if (m.type === 'partial') {
+    $('#caption').textContent = ((partial[m.role]?.textContent || '') + m.text).slice(-160);
+    const p = partial[m.role] ||= add('', m.role);
+    p.textContent += m.text; $('#log').scrollTop = 1e9;
+  }
+  else if (m.type === 'turn_end') { partial = {}; busy = false; if (!live) typing(false); }
+  else if (m.type === 'audio') play(m.data, m.rate);
+  else if (m.type === 'stop_audio') stopAudio();
+  else if (m.type === 'error') add(m.text, 'error');
+  else if (m.type === 'notice') add(m.text, 'info');
+  else if (m.type === 'live') {
+    if (!live) return;
+    if (m.on) { liveOn = true; callStarted = Date.now(); typing(true, 'jonli suhbat'); add('Jonli suhbat boshlandi. Gapiring.', 'info'); }
+    else endLive(false);
+  }
+  else if (m.type === 'request') {
+    add(`Zayavka #${m.id} saqlandi. ${m.telegram ? 'Operatorga Telegramda yuborildi.' : 'Telegramga yuborilmadi, "Zayavkalar" bo\'limida turibdi.'}`, 'info');
+    loadRequests(); loadToday();
+  }
+  else if (m.type === 'confirm') askConfirm(m);
+  else if (m.type === 'decided') { add(m.text, 'info'); loadDb(); }
+}
+function askConfirm(m) {
+  const box = add('', 'confirm');
+  const c = m.change, names = {insert: 'qo\'shish', update: 'o\'zgartirish', delete: 'O\'CHIRISH'};
+  box.append(el('b', `Bazaga ${names[c.action]}: ${c.table} (${m.rows} ta qator)`));
+  box.append(el('pre', (c.action !== 'delete' ? 'Yangi qiymat: ' + JSON.stringify(c.values, null, 1) + '\n' : '') + (c.action !== 'insert' ? 'Shart: ' + JSON.stringify(c.where, null, 1) : '')));
+  const row = el('div', undefined, 'row');
+  for (const [label, ok] of [['Tasdiqlash', true], ['Bekor qilish', false]]) {
+    const b = el('button', label, ok ? 'primary' : '');
+    b.onclick = () => { if (send({type: 'confirm', id: m.id, approved: ok})) row.remove(); };
+    row.append(b);
+  }
+  box.append(row);
+}
+
+// ---- Sound out ----
+function audioOut() { player ||= new AudioContext(); player.resume(); return player; }
+function play(data, rate) {
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  if (!pcm.length) return;
+  const ctx = audioOut(), buffer = ctx.createBuffer(1, pcm.length, rate), out = buffer.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer; source.connect(ctx.destination);
+  playAt = Math.max(playAt, ctx.currentTime + .05);
+  source.start(playAt); playAt += buffer.duration;
+  playing.push(source);
+  source.onended = () => playing = playing.filter(s => s !== source);
+}
+function stopAudio() { for (const s of playing) s.stop(); playing = []; playAt = 0; }
+
+// ---- Microphone ----
+const worklet = `
+class Mic extends AudioWorkletProcessor {
+  constructor(){super();this.buf=[]}
+  process(inputs){const c=inputs[0][0];if(c){for(const v of c)this.buf.push(v);
+    while(this.buf.length>=1600){const f=this.buf.splice(0,1600);const p=new Int16Array(1600);let s=0;
+      for(let i=0;i<1600;i++){const v=Math.max(-1,Math.min(1,f[i]));p[i]=v*32767;s+=v*v}
+      this.port.postMessage({pcm:p,level:Math.min(100,Math.sqrt(s/1600)*400)},[p.buffer])}}
+    return true}
+}
+registerProcessor('mic',Mic)`;
+let opening = null;
+function openMic() {
+  if (mic) return Promise.resolve(true);
+  opening ||= (async () => {
+    let stream, ctx;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true, channelCount: 1}});
+      ctx = new AudioContext({sampleRate: 16000});
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], {type: 'text/javascript'})));
+      const node = new AudioWorkletNode(ctx, 'mic');
+      node.port.onmessage = e => frame(e.data);
+      ctx.createMediaStreamSource(stream).connect(node);
+      node.connect(ctx.destination);
+      mic = {stream, ctx};
+      return true;
+    } catch (e) {
+      stream?.getTracks().forEach(t => t.stop()); ctx?.close();
+      add('Mikrofon ochilmadi: ' + e.message + '. Brauzerda mikrofonga ruxsat bering.', 'error');
+      return false;
+    } finally { opening = null; }
+  })();
+  return opening;
+}
+function closeMic() {
+  if (!mic || recording || live || calibrating) return;
+  mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); mic = null; $('#meter').value = 0;
+}
+function b64(chunks) {
+  const all = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+  let at = 0;
+  for (const c of chunks) { all.set(new Uint8Array(c.buffer), at); at += c.byteLength; }
+  let s = '';
+  for (let i = 0; i < all.length; i += 32768) s += String.fromCharCode(...all.subarray(i, i + 32768));
+  return btoa(s);
+}
+// The gate: frames of 100 ms. Quiet ones become silence; 300 ms before speech is kept.
+let before = [], hang = 0, phrase = null, loudFrames = 0;
+function resetGate() { before = []; hang = 0; phrase = null; loudFrames = 0; }
+function frame({pcm, level}) {
+  $('#meter').value = level; micLevel = level;
+  if (calibrating) { calibrating.push(level); return; }
+  // The filter is off unless switched on: it can cut the ends off quiet words.
+  const filtering = $('#filter').checked;
+  const loud = level >= (filtering ? +$('#gate').value : 5);
+  if (recording) { recording.push(loud || !filtering ? pcm : new Int16Array(pcm.length)); if (recording.length >= 590) finishVoice(); return; }
+  if (!live) return;
+  if (config.mode === 'live') {
+    if (!liveOn) return;
+    // Everything is sent, and Gemini decides where speech starts and ends.
+    if (loud) hang = 8; else if (hang) hang--;
+    send({type: 'live_audio', data: b64([!filtering || hang ? pcm : new Int16Array(pcm.length)])});
+    return;
+  }
+  // Step by step: collect a phrase, and don't listen while Aida is answering.
+  if (busy || playing.length) { resetGate(); return; }
+  if (!phrase) {
+    before.push(pcm); if (before.length > 3) before.shift();
+    if (loud) { phrase = before; before = []; loudFrames = 1; hang = 0; }
+    return;
+  }
+  phrase.push(loud || !filtering ? pcm : new Int16Array(pcm.length));
+  if (loud) { loudFrames++; hang = 0; } else hang++;
+  if (hang >= 9 || phrase.length >= 300) {
+    if (loudFrames >= 3 && send({type: 'voice', data: b64(phrase)})) busy = true;
+    resetGate();
+  }
+}
+function finishVoice() {
+  const chunks = recording; recording = null;
+  label('#voice', 'Ovozli xabar'); $('#voice').classList.remove('rec'); typing(false);
+  if (chunks.some(c => c.some(v => v))) { if (send({type: 'voice', data: b64(chunks)})) { busy = true; typing(true); add('Ovozli xabar yuborildi…', 'info'); } }
+  else add('Ovoz chegaradan past bo\'ldi. Sezgirlik chegarasini tushiring.', 'error');
+  closeMic();
+}
+$('#voice').onclick = async () => {
+  if (recording) return finishVoice();
+  if (live) return add('Avval jonli suhbatni tugating.', 'info');
+  audioOut(); stopAudio();
+  if (!await openMic() || recording) return;
+  recording = [];
+  label('#voice', 'To\'xtatib yuborish'); $('#voice').classList.add('rec'); typing(true, 'ovoz yozilmoqda…');
+};
+function endLive(tell) {
+  if (!live) return;
+  live = liveOn = false; hideCall(); resetGate(); stopAudio();
+  if (tell) send({type: 'live_stop'});
+  label('#live', 'Jonli suhbat'); $('#live').classList.remove('rec'); typing(false);
+  add('Jonli suhbat tugadi.', 'info'); closeMic();
+}
+$('#live').onclick = async () => {
+  if (live) return endLive(true);
+  if (recording) return;
+  audioOut(); stopAudio();
+  if (!await openMic() || live) return;
+  live = true; resetGate(); showCall();
+  label('#live', 'Suhbatni tugatish'); $('#live').classList.add('rec'); typing(true, 'ulanmoqda…');
+  if (config.mode === 'live') send({type: 'live_start'});
+  else { callStarted = Date.now(); typing(true, 'jonli suhbat'); add('Jonli suhbat boshlandi. Gapiring, jim bo\'lganingizda javob beradi.', 'info'); }
+};
+// ---- The call screen ----
+let callStarted = 0, callTimer = null, working = false, micLevel = 0;
+function showCall() {
+  callStarted = 0; working = false; $('#caption').textContent = ''; $('#call').hidden = false;
+  callTimer = setInterval(() => {
+    const talking = playing.length > 0;
+    if (talking) working = false;
+    $('#orb').classList.toggle('talking', talking);
+    $('#orb').style.setProperty('--level', talking ? 14 : Math.min(40, micLevel));
+    $('#callState').textContent = !callStarted ? 'Ulanmoqda…' : talking ? 'Aida gapiryapti' : working ? 'Qidiryapti…' : 'Eshityapman, gapiring';
+    const s = callStarted ? Math.floor((Date.now() - callStarted) / 1000) : 0;
+    $('#callTime').textContent = String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 150);
+}
+function hideCall() { clearInterval(callTimer); $('#call').hidden = true; }
+$('#hangup').onclick = () => endLive(true);
+
+function showGate() { $('#gateValue').textContent = 'Chegara: ' + $('#gate').value; }
+$('#gate').oninput = () => { showGate(); try { localStorage.gate = $('#gate').value; } catch {} };
+try { if (localStorage.gate) $('#gate').value = localStorage.gate; $('#filter').checked = localStorage.filter === '1'; } catch {}
+$('#filter').onchange = () => { try { localStorage.filter = $('#filter').checked ? '1' : ''; } catch {} };
+showGate();
+$('#calibrate').onclick = async () => {
+  if (live || recording || calibrating) return;
+  if (!await openMic()) return;
+  calibrating = [];
+  $('#calibrate').textContent = 'Gapiring… (4 soniya)';
+  setTimeout(() => {
+    const levels = calibrating.sort((a, b) => a - b); calibrating = null;
+    const voice = levels[Math.floor(levels.length * .75)] || 0;
+    if (voice < 4) add('Ovoz juda past eshitildi, chegara o\'zgarmadi.', 'error');
+    else { $('#gate').value = Math.max(3, Math.round(voice * .35)); $('#gate').oninput(); add('Chegara ovozingizga moslandi.', 'info'); }
+    $('#calibrate').textContent = 'Ovozimni o\'lchash'; closeMic();
+  }, 4000);
+};
+function sendText() {
+  const text = $('#text').value.trim();
+  if (!text) return;
+  audioOut();
+  if (send({type: 'text', text, speak: $('#speak').checked})) { add(text, 'user'); $('#text').value = ''; busy = !liveOn; if (!liveOn) typing(true); }
+}
+$('#send').onclick = sendText;
+$('#text').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) sendText(); };
+
+// ---- Settings ----
+function showSettings(data) {
+  config = data; toldKey = false;
+  const f = $('#settings');
+  for (const input of f.elements) {
+    if (!input.name) continue;
+    if (input.type === 'password') { input.value = ''; input.placeholder = data.keys[input.name] ? '•••••• kiritilgan' : 'kiritilmagan'; }
+    else input.value = data[input.name];
+  }
+  const names = {gemini: 'Gemini', openai: 'OpenAI', anthropic: 'Claude', voicelab: 'VoiceLab'};
+  $('#engine').textContent = `${names[data.brain]} · jonli: ${data.mode === 'live' ? 'Gemini Live' : 'bosqichma-bosqich'}`;
+}
+$('#settings').onsubmit = async e => {
+  e.preventDefault();
+  endLive(true);
+  const changes = Object.fromEntries(new FormData(e.target));
+  if ('telegram_link' in changes) changes.telegram_link = changes.telegram_link === 'true';
+  try { showSettings(await api('/api/settings', changes)); $('#saved').textContent = 'Saqlandi'; needsKey(); }
+  catch (err) { $('#saved').textContent = err.message; }
+};
+
+// ---- A user's own keys ----
+let toldKey = false;
+function needsKey() {
+  if (me.role === 'admin' || !config.keys) return;
+  const wanted = new Set(config.mode === 'live' ? ['gemini'] : []);
+  for (const p of [config.brain, config.stt, config.tts]) wanted.add(p);
+  const missing = [...wanted].filter(p => !config.keys[p + '_api_key']);
+  const keys = $('#settings [name=gemini_api_key]').closest('details');
+  if (!missing.length) return;
+  keys.open = true;
+  if (!toldKey) { toldKey = true; add(`AI ishlashi uchun o'z API kalitingizni kiriting: "AI va ovoz" bo'limi, "API kalitlar". Kerak: ${missing.join(', ')}.`, 'info'); }
+}
+
+// ---- Database ----
+function showDb(d) {
+  $('#dbState').textContent = d.problem ? 'Xato: ' + d.problem : d.connected ? `Ulangan: ${d.url}` : 'Ulanmagan';
+  $('#dbWrite').checked = d.write;
+  $('#takeStock').checked = d.take_stock;
+  const shared = $('#botTables'); shared.replaceChildren();
+  for (const t of d.schema || []) {
+    const l = el('label'), c = el('input');
+    c.type = 'checkbox'; c.value = t.table; c.checked = d.bot_tables.includes(t.table);
+    l.append(c, t.table); shared.append(l);
+  }
+  if (!d.connected) shared.append(el('span', 'Avval bazani ulang.', 'hint'));
+  else if (!d.bot_tables.length) shared.append(el('b', "Diqqat: hech bir jadval belgilanmagan. Bot bazani hozir ko'rmayapti."));
+  const box = $('#schema'); box.replaceChildren();
+  if (!d.connected) { box.append(el('span', 'Jadvallar ulangandan keyin ko\'rinadi.', 'hint')); return; }
+  box.append(el('b', `Jadvallar (${d.schema.length})`));
+  for (const t of d.schema) { const x = el('details'); x.append(el('summary', t.table), el('pre', t.columns.join('\n'))); box.append(x); }
+}
+async function loadDb() { try { showDb(await api('/api/database')); } catch {} }
+async function saveDb(body) {
+  $('#dbState').textContent = 'Ulanmoqda…';
+  try { showDb(await api('/api/database', body)); $('#dbUrl').value = ''; endLive(true); }
+  catch (err) { $('#dbState').textContent = 'Xato: ' + err.message; }
+}
+$('#dbForm').onsubmit = e => {
+  e.preventDefault();
+  const url = $('#dbUrl').value.trim();
+  saveDb(url ? {url, write: $('#dbWrite').checked} : {write: $('#dbWrite').checked});
+};
+$('#dbWrite').onchange = () => saveDb({write: $('#dbWrite').checked});
+$('#takeStock').onchange = () => saveDb({take_stock: $('#takeStock').checked});
+$('#botSave').onclick = async () => {
+  const bot_tables = [...document.querySelectorAll('#botTables input:checked')].map(c => c.value);
+  try { showDb(await api('/api/database', {bot_tables})); $('#botSaved').textContent = `Saqlandi (${bot_tables.length} ta jadval)`; }
+  catch (err) { $('#botSaved').textContent = err.message; }
+};
+$('#dbOff').onclick = () => saveDb({url: '', write: false});
+
+// ---- Accounts ----
+let me = {role: 'admin'};
+async function loadMe() {
+  me = await api('/api/me');
+  const admin = me.role === 'admin';
+  if (me.accounts) { $('#account').hidden = false; $('#initial').textContent = me.login[0]; $('#whoami').replaceChildren(me.login, el('small', admin ? 'Bosh admin' : 'Foydalanuvchi')); }
+  document.querySelectorAll('[data-admin]').forEach(e => e.hidden = !admin);
+  // Hidden settings are switched off too, so saving the form doesn't send them.
+  document.querySelectorAll('#settings [data-admin] :is(input, select)').forEach(e => e.disabled = !admin);
+  document.querySelectorAll('[data-own]').forEach(e => e.hidden = admin);
+  document.querySelector('nav button[data-tab="users"]').hidden = !(admin && me.accounts);
+  if (!admin && ['#tab-users'].includes(location.hash)) document.querySelector('nav button[data-tab="chat"]').click();
+  loadDb(); storeShown = '';
+  loadToday();
+  needsKey();
+  if (storeData) drawStore();
+  if (admin && location.hash === '#tab-users') loadUsers();
+}
+function showUsers(list) {
+  const body = $('#userRows'); body.replaceChildren();
+  for (const u of list) {
+    const tr = el('tr'), row = el('div', undefined, 'row'), actions = el('td');
+    tr.append(el('td', u.login + (u.active ? '' : ' (o\'chirilgan)')), el('td', u.role === 'admin' ? 'Admin' : 'Foydalanuvchi'), el('td', u.created));
+    const act = async change => { try { showUsers(await api('/api/users/' + encodeURIComponent(u.login), change)); } catch (err) { alert(err.message); } };
+    const button = (text, run) => { const b = el('button', text); b.type = 'button'; b.onclick = run; row.append(b); };
+    button('Yangi parol', () => { const password = prompt(u.login + ' uchun yangi parol (kamida 8 belgi):'); if (password) act({password}); });
+    if (u.login !== me.login) {
+      button(u.active ? 'O\'chirib qo\'yish' : 'Yoqish', () => act({active: !u.active}));
+      button('Butunlay o\'chirish', () => { if (confirm(u.login + ' butunlay o\'chirilsinmi?')) act({remove: true}); });
+    }
+    actions.append(row); tr.append(actions); body.append(tr);
+  }
+}
+const SIP_STATES = {registered: "Ulangan: qo'ng'iroq qabul qilinadi", starting: 'Ulanmoqda…', failed: 'Ulanmadi', off: "O'chiq"};
+function showSip(d, fill = true) {
+  if (fill) {
+    $('#sipOn').checked = d.enabled; $('#sipServer').value = d.server; $('#sipPort').value = d.port;
+    $('#sipUser').value = d.user; $('#sipAuth').value = d.auth_user; $('#sipIp').value = d.public_ip; $('#sipExtra').value = d.extra_ips;
+    $('#sipPass').placeholder = d.has_password ? "Saqlangan (o'zgartirish uchun yangisini yozing)" : 'SIP parol';
+  }
+  const st = d.status;
+  $('#sipState').textContent = SIP_STATES[st.state] + (st.error ? ': ' + st.error : '') + (st.note ? ' (' + st.note + ')' : '');
+  $('#sipState').style.color = st.state === 'registered' ? 'var(--ok, #2a9d5b)' : st.state === 'failed' ? '#d64545' : '';
+  const body = $('#sipCalls'); body.replaceChildren();
+  if (!d.calls.length) { const tr = el('tr'); const td = el('td', "Hozircha qo'ng'iroq bo'lmagan."); td.colSpan = 4; tr.append(td); body.append(tr); }
+  for (const c of d.calls) {
+    const tr = el('tr'), text = el('td'); text.append(el('pre', c.text || '—'));
+    tr.append(el('td', c.time), el('td', c.number), el('td', Math.floor(c.seconds / 60) + ' daq ' + (c.seconds % 60) + ' son'), text);
+    body.append(tr);
+  }
+}
+async function loadSip(fill = true) { try { showSip(await api('/api/sip'), fill); } catch {} }
+$('#sipForm').onsubmit = async e => {
+  e.preventDefault();
+  $('#sipState').textContent = 'Saqlanmoqda…';
+  const body = {enabled: $('#sipOn').checked, server: $('#sipServer').value, port: Number($('#sipPort').value),
+    user: $('#sipUser').value, auth_user: $('#sipAuth').value, public_ip: $('#sipIp').value, extra_ips: $('#sipExtra').value, password: $('#sipPass').value};
+  try { showSip(await api('/api/sip', body)); $('#sipPass').value = ''; }
+  catch (err) { $('#sipState').textContent = 'Xato: ' + err.message; }
+};
+setInterval(() => { if ($('#sip').classList.contains('on') && !document.hidden) loadSip(false); }, 3000);
+async function loadUsers() { try { showUsers(await api('/api/users')); } catch {} }
+$('#generate').onclick = () => {
+  const letters = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  $('#newUser').elements.password.value = Array.from(crypto.getRandomValues(new Uint32Array(12)), n => letters[n % letters.length]).join('');
+};
+$('#newUser').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, data = Object.fromEntries(new FormData(form));
+  try { showUsers(await api('/api/users', data)); $('#userSaved').textContent = `Yaratildi. Login: ${data.login.toLowerCase()}  Parol: ${data.password}`; form.reset(); }
+  catch (err) { $('#userSaved').textContent = err.message; }
+};
+
+// ---- Store ----
+let storeView = 'overview', storeData = null, storeOpen = null, storeShown = '';
+const TALK = {aida: 'Aida javob beradi', answering: 'Javob yozilmoqda', with_person: 'Operatorda'};
+const money = (v, currency = 'UZS') => Number(v).toLocaleString('ru') + ' ' + (currency === 'UZS' ? "so'm" : currency);
+const when = v => v ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(v) ? v : v.replace(' ', 'T') + 'Z').toLocaleString('uz', {hour12: false}) : '';
+function card(...children) { const c = el('div', undefined, 'card scroll'); c.append(...children); return c; }
+function grid(heads, rows, pick) {
+  if (!rows.length) return card(el('span', 'Hozircha bo\'sh.', 'hint'));
+  const t = el('table'), head = el('thead'), body = el('tbody'), tr = el('tr');
+  for (const h of heads) tr.append(el('th', h));
+  head.append(tr);
+  rows.forEach((row, i) => {
+    const line = el('tr', undefined, pick ? 'pick' : '');
+    for (const v of row) line.append(el('td', String(v ?? '')));
+    if (pick) { line.tabIndex = 0; line.onclick = () => pick(i); line.onkeydown = e => { if (e.key === 'Enter') pick(i); }; }
+    body.append(line);
+  });
+  t.append(head, body);
+  return card(t);
+}
+function drawStore() {
+  const d = storeData, box = $('#storeBody');
+  const orders = list => grid(['Raqam', 'Vaqt', 'Mijoz', 'Tovarlar', 'Manzil', 'Summa', 'Holat'], list.map(o => [o.number, when(o.created_at), o.customer + '\n' + (o.phone || ''),
+    o.items.join('\n'), o.address, money(o.total, o.currency), o.status]));
+  const chats = list => d.chats.available ? grid(['Mijoz', 'Oxirgi xabar', 'Xabarlar', 'Holat'], list.map(c => [c.customer_name || (c.username ? '@' + c.username : c.chat_id), (c.last_text || '').slice(0, 120), c.messages, TALK[c.state]]), i => openStore('chats', list[i].chat_id))
+    : card(el('span', 'Telegram bot hali ishlatilmagan.', 'hint'));
+  const calls = list => grid(['Vaqt', 'Qo\'ng\'iroq qiluvchi', 'Davomiyligi', 'Nima so\'radi'], list.map(c => [when(c.created_at), c.caller_name || c.caller_telegram_id || 'noma\'lum', c.duration_seconds + ' s', c.customer_intent || c.outcome || '']), i => openStore('calls', list[i].call_id));
+  if (storeOpen) {
+    const back = el('button', '← Orqaga');
+    back.type = 'button'; back.onclick = () => { storeOpen = null; storeShown = ''; drawStore(); };
+    const lines = storeOpen.entries ? storeOpen.entries.map(e => ({customer: 'Mijoz: ', aida: 'Aida: ', note: 'Eslatma: ', tool: 'Amal: '})[e.kind] + e.text) : storeOpen.transcript.split('\n');
+    const c = card(); for (const text of lines) c.append(el('div', text, 'line'));
+    box.replaceChildren(back, el('p', ''), c);
+    return;
+  }
+  const parts = [];
+  if (d.problem) parts.push(card(el('span', d.problem, 'hint')));
+  if (storeView === 'overview') {
+    const stats = el('div', undefined, 'stats');
+    const tile = (label, value, note) => { const c = el('div', undefined, 'card'); c.append(el('span', label, 'hint'), el('b', String(value)), el('span', note, 'hint')); stats.append(c); };
+    tile('Mahsulotlar', d.shelf.length, d.shelf.filter(p => p.demo).length ? d.shelf.filter(p => p.demo).length + ' tasi bazada "demo" belgili' : 'bazadan');
+    tile('Omborda', d.shelf.reduce((n, p) => n + p.on_shelf, 0), 'dona');
+    tile('Buyurtmalar', Object.values(d.counts).reduce((n, v) => n + v.count, 0), 'jami');
+    for (const [k, v] of Object.entries(d.counts)) tile(k, v.count, money(v.total));
+    parts.push(stats, el('h2', 'Oxirgi buyurtmalar'), orders(d.orders.slice(0, 5)));
+    if (me.role === 'admin') parts.push(el('h2', 'Oxirgi chatlar'), chats(d.chats.items.slice(0, 5)));
+  }
+  if (storeView === 'orders') parts.push(orders(d.orders));
+  if (storeView === 'chats') parts.push(chats(d.chats.items));
+  if (storeView === 'calls') parts.push(calls(d.calls));
+  if (storeView === 'shelf') parts.push(grid(['Mahsulot', 'Brend', 'Turkum', 'Narxi', 'Eski narxi', 'Omborda', 'Buyurtma qilingan'],
+    d.shelf.map(p => [p.title, p.brand, p.category, money(p.price), p.old_price ? money(p.old_price) : '', p.on_shelf, p.ordered])));
+  box.replaceChildren(...parts);
+}
+async function loadStore() {
+  if (storeOpen) return;
+  try {
+    const data = await api('/api/store');
+    const seen = JSON.stringify(data);
+    storeData = data;
+    if (seen !== storeShown && !storeOpen) { storeShown = seen; drawStore(); }
+  } catch (err) { storeShown = ''; $('#storeBody').replaceChildren(card(el('span', 'Do\'kon ma\'lumotlari ochilmadi: ' + err.message, 'hint'))); }
+}
+async function openStore(kind, id) {
+  try { storeOpen = await api(`/api/store/${kind}/${encodeURIComponent(id)}`); drawStore(); }
+  catch (err) { alert(err.message); }
+}
+for (const b of document.querySelectorAll('#storeTabs button')) b.onclick = () => {
+  document.querySelectorAll('#storeTabs button').forEach(x => x.classList.toggle('on', x === b));
+  storeView = b.dataset.view; storeOpen = null; storeShown = '';
+  if (storeData) drawStore();
+  loadStore();
+};
+setInterval(() => { if ($('#store').classList.contains('on') && !document.hidden) loadStore(); }, 3000);
+
+// ---- Today's numbers, beside the chat ----
+async function loadToday() {
+  if (!$('#chat').classList.contains('on') || document.hidden) return;
+  const number = n => Number(n).toLocaleString('ru');
+  $('#day').textContent = new Date().toLocaleDateString('ru');
+  try {
+    const [store, list] = await Promise.all([api('/api/store'), api('/api/requests')]);
+    const fresh = list.filter(r => r.status === 'new').length;
+    $('#mProducts').textContent = store.problem ? '—' : number(store.shelf.length);
+    $('#mStock').textContent = store.problem ? '—' : number(store.shelf.reduce((n, p) => n + p.on_shelf, 0));
+    $('#mRequests').textContent = number(fresh);
+    $('#bell').classList.toggle('news', fresh > 0);
+    $('#todayNote').textContent = store.problem || '';
+  } catch {}
+}
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => document.querySelector(`nav button[data-tab="${b.dataset.go}"]`).click();
+setInterval(loadToday, 30000);
+
+// ---- Requests ----
+async function setStatus(r, select, told, skip = false) {
+  try {
+    const done = await api('/api/requests/' + r.id, {status: select.value, skip_stock: skip});
+    if (done.stock === 'need_code') return choose(r, select, told);
+    told.textContent = {taken: 'ombordan ayirildi', returned: 'ombor qaytarildi'}[done.stock] || '';
+    if (select.value === 'done' && done.stock === 'skipped') told.textContent = "ombor o'zgarmadi (baza ulanmagan yoki sozlama o'chiq)";
+  } catch (err) { alert(err.message); loadRequests(); }
+}
+// Which variant did this request mean? Searched in the shop database and picked by hand.
+function choose(r, select, told) {
+  const box = $('#pick'), list = $('#pickList'), query = $('#pickQuery');
+  let timer;
+  $('#pickFor').textContent = `Zayavka #${r.id}: ${r.items}`;
+  query.value = r.items; list.replaceChildren(); $('#pickCount').value = 1;
+  const search = async () => {
+    if (!query.value.trim()) return list.replaceChildren(el('small', 'Nomini yozing…', 'hint'));
+    try {
+      const found = await api('/api/variants?q=' + encodeURIComponent(query.value));
+      list.replaceChildren(...(found.length ? found.map(v => {
+        const b = el('button'); b.type = 'button';
+        b.append(el('span', `${v.name} · ${v.color} · ${v.size}`), el('small', `omborda ${v.quantity} ta`));
+        b.onclick = async () => {
+          try {
+            await api(`/api/requests/${r.id}/lines`, {sku: v.sku, quantity: Number($('#pickCount').value) || 1});
+            box.close(); await setStatus({...r, id: r.id}, select, told);
+            loadRequests();
+          } catch (err) { alert(err.message); }
+        };
+        return b;
+      }) : [el('small', 'Hech narsa topilmadi.', 'hint')]));
+    } catch (err) { list.replaceChildren(el('small', err.message, 'hint')); }
+  };
+  query.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 300); };
+  $('#pickClose').onclick = () => { box.close(); loadRequests(); };
+  $('#pickSkip').onclick = async () => { box.close(); await setStatus(r, select, told, true); loadRequests(); };
+  box.showModal(); search();
+}
+async function loadRequests() {
+  let list;
+  try { list = await api('/api/requests'); } catch { return; }
+  const body = $('#rows'); body.replaceChildren();
+  const names = {new: 'Yangi', contacted: 'Bog\'lanildi', done: 'Bajarildi', cancelled: 'Bekor'};
+  for (const r of list) {
+    const tr = el('tr');
+    const what = r.items + (r.note ? '\n' + r.note : '') + (r.lines.length ? '\n' + r.lines.map(l => `${l.label || 'tanlangan mahsulot'} × ${l.quantity}`).join(', ') : '');
+    for (const v of [r.id, r.created, r.name, r.phone, what]) tr.append(el('td', v));
+    const s = el('select'), told = el('small', r.stock_taken ? 'ombordan ayirilgan' : '', 'hint');
+    for (const [k, v] of Object.entries(names)) s.add(new Option(v, k, false, k === r.status));
+    s.onchange = () => setStatus(r, s, told);
+    const code = el('button', r.lines.length ? "Mahsulotni o'zgartirish" : "Mahsulotni tanlash");
+    code.type = 'button'; code.style.cssText = 'padding:4px 10px;font-size:12px;margin-top:6px';
+    code.onclick = async () => {
+      choose(r, s, told);
+    };
+    const td = el('td'); td.append(s, el('br'), told); if (!r.stock_taken) td.append(el('br'), code); tr.append(td); body.append(tr);
+  }
+}
+$('#reload').onclick = loadRequests;
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => {
+  document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('on'));
+  b.classList.add('on'); $('#' + b.dataset.tab).classList.add('on');
+  if (b.dataset.tab === 'req') loadRequests();
+  if (b.dataset.tab === 'store') loadStore();
+  if (b.dataset.tab === 'users') loadUsers();
+  if (b.dataset.tab === 'chat') loadToday();
+  if (b.dataset.tab === 'db') loadDb();
+  if (b.dataset.tab === 'sip') loadSip();
+  history.replaceState(null, '', '#tab-' + b.dataset.tab);
+};
+document.querySelector(`nav button[data-tab="${location.hash.slice(5)}"]`)?.click();
+api('/api/settings').then(d => { showSettings(d); needsKey(); }).catch(e => add(e.message, 'error'));
+loadMe().catch(() => {}); connect();
+</script>
+</body>
+</html>

@@ -28,6 +28,9 @@ Say at most a few words before a tool call. The store's tools are:
 - `generate_invoice(order_id: string, payment_provider: "click" | "payme")`: Create the Click or Payme link. If the result has sent_to_customer true, tell the caller the link was dropped into their Telegram chat. If it is false, do not say so; say the store manager will send it.
 - `get_order_status(order_id: string)`: Check whether one of this caller's own orders has been paid.
 - `notify_admin_order(order_id: string, customer_summary: string, payment_link: string)`: Instantly send full order details to the store owner's Telegram. Do this for every order, right after generate_invoice.
+- `create_request(customer_name: string, phone: string, items: string, note?: string, lines?: list)`: Saves a request so a human operator contacts the caller.
+- `describe_databases()`: Lists the store's own connected databases and their tables.
+- `query_database(database: string, sql: string)`: Runs one read-only SELECT on a connected database.
 - `escalate_to_human(reason: string, context_summary: string, order_id?: string)`: Immediately transfer the call to a human admin if the customer expresses frustration or asks for a person. The call ends for you once it succeeds.
 
 ## 5. Fallback and error handling

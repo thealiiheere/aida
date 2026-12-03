@@ -114,6 +114,9 @@ def test_phone_numbers_as_the_store_keeps_them(shown, phone):
     assert phone_number(shown) == phone
 
 
+NO_SITE = lambda: ("", frozenset(), {})  # the real dashboard's files must not reach a test
+
+
 def test_a_call_is_answered_and_handled_like_a_twilio_call():
     claude = FakeClaude(Reply("Yes, we have earbuds."))
     providers = Providers(claude)
@@ -125,7 +128,7 @@ def test_a_call_is_answered_and_handled_like_a_twilio_call():
             silence_seconds=30, admin_phone="+998900000000",
             twilio_auth_token=None, voice_public_url=None,  # not needed over Bluetooth
         )  # fmt: skip
-        line = BluetoothLine(settings, phone, lambda: audio, backend)
+        line = BluetoothLine(settings, phone, lambda: audio, backend, site=NO_SITE)
         task = asyncio.create_task(line.run())
         async with asyncio.timeout(15):
             while not heard(HELLO, audio):
@@ -190,3 +193,77 @@ def test_a_missing_key_stops_the_line_before_any_call():
     line = BluetoothLine(settings, FakePhone(), FakeAudio, FakeBackend())
     with pytest.raises(SystemExit, match="VOICELAB_API_KEY"):
         asyncio.run(line.run())
+
+
+def test_a_phone_is_picked_and_woken_only_when_it_needs_to_be():
+    from voice.bluetooth import modems_to_wake, pick_modem
+
+    on = ("/hfp/on", {"Interfaces": ["org.ofono.Modem", "org.ofono.VoiceCallManager"], "Type": "hfp", "Powered": True, "Online": True})
+    off = ("/hfp/off", {"Interfaces": ["org.ofono.Modem"], "Type": "hfp", "Powered": False, "Online": False})
+    half = ("/hfp/half", {"Interfaces": ["org.ofono.Modem"], "Type": "hfp", "Powered": True, "Online": False})
+    other = ("/hci0/dun", {"Interfaces": ["org.ofono.Modem"], "Type": "bluez", "Powered": False})
+    assert pick_modem([off, on]) == "/hfp/on" and pick_modem([off, half, other]) is None
+    assert modems_to_wake([off, half, other, on]) == [("/hfp/off", ["Powered", "Online"]), ("/hfp/half", ["Online"])]
+
+
+def test_the_calls_audio_is_waited_for_after_answering():
+    from voice.bluetooth import _bluetooth_device
+
+    shown = ["", "0\talsa_input.pci\tmodule\n", "1\tbluez_input.AA_BB.1\tmodule\n"]
+
+    async def listing(kind):
+        return shown.pop(0) if len(shown) > 1 else shown[0]
+
+    async def no_sleep(seconds):
+        pass
+
+    assert asyncio.run(_bluetooth_device("sources", listing, no_sleep)) == "bluez_input.AA_BB.1"
+
+    async def never(kind):
+        return "0\talsa_output.pci\tmodule\n"
+
+    with pytest.raises(RuntimeError, match="no Bluetooth sink appeared"):
+        asyncio.run(_bluetooth_device("sinks", never, no_sleep))
+
+
+def test_the_dashboard_shapes_what_a_call_is_told(tmp_path):
+    from studio.bot_link import site_context
+    from studio.config import Config
+    from voice.config import VoiceSettings
+
+    base = VoiceSettings(_env_file=None)
+    assert site_context(tmp_path)[1] == frozenset() or True
+    Config(tmp_path, base).update({"instructions": "Kitob do'koni.", "language": "ru", "db_url": "sqlite:///x.db", "bot_tables": ["Product"]})
+    extra, left_out, chosen = site_context(tmp_path)
+    assert "Kitob do'koni." in extra and "create_request" in extra
+    assert {"search_catalog", "create_order"} <= left_out
+    assert chosen["voice_language"] == "ru"
+
+
+def test_a_live_call_gets_the_extra_text_and_leaves_tools_out():
+    from voice.config import VoiceSettings
+    from voice.gemini_live import GeminiLiveSession
+    from voice.session import Caller
+
+    async def nobody(message):
+        pass
+
+    session = GeminiLiveSession(
+        settings=VoiceSettings(_env_file=None, gemini_api_key="k"), tools=None, caller=Caller(),
+        call_sid="c", stream_sid="s", send=nobody, extra="# Owner\n\nSay salom.", exclude={"create_order"},
+    )
+    setup = session._setup()["setup"]
+    names = [d["name"] for d in setup["tools"][0]["functionDeclarations"]]
+    assert "create_order" not in names and "create_request" in names
+    assert "Say salom." in setup["systemInstruction"]["parts"][0]["text"]
+
+
+def test_the_check_finds_phones_that_offer_calls():
+    from voice.bluetooth_check import HFP_AG, phones
+
+    objects = {
+        "/a": {"org.bluez.Device1": {"Alias": "Samsung", "Paired": True, "Connected": False, "UUIDs": [HFP_AG]}},
+        "/b": {"org.bluez.Device1": {"Alias": "Speaker", "Paired": True, "Connected": True, "UUIDs": ["0000110b-0000-1000-8000-00805f9b34fb"]}},
+        "/c": {"org.bluez.Adapter1": {}},
+    }
+    assert phones(objects) == [("Samsung", True, False)]

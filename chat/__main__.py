@@ -12,7 +12,7 @@ from contextlib import suppress
 
 import httpx2
 
-from agent.llm import make_llm
+from studio.bot_link import SiteLlm
 
 from .aida import Aida
 from .bot import Bot
@@ -24,7 +24,7 @@ log = logging.getLogger("aida.chat")
 
 
 async def serve(settings: ChatSettings) -> None:
-    llm = make_llm(settings, patient=True)
+    llm = SiteLlm(settings)  # follows the AI chosen on the studio site
     api = BotApi(settings.telegram_bot_token.get_secret_value(), settings.telegram_api_url)
     storage = Storage(settings.chat_database)
     store = httpx2.Client(base_url=settings.backend_url, timeout=15)

@@ -1,0 +1,55 @@
+# Render blueprint: the Telegram chat, the Mini App and the password-protected studio on
+# one free web service. Secrets are typed into Render's dashboard, never kept here.
+services:
+  - type: web
+    name: aida
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run --no-sync python -m studio.hosted
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: STORE_NAME
+        value: Aida Demo Store
+      - key: STORE_LANGUAGE
+        value: uz
+      - key: CHAT_LANGUAGE
+        value: uz
+      - key: VOICE_LANGUAGE
+        value: uz
+      - key: ADMIN_NAME
+        value: our store manager
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: VOICE_ENGINE
+        value: gemini_live
+      - key: AGENT_API_KEY
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_CHAT_ID
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: VOICELAB_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # The chief admin's login and password (8 characters or more) for
+      # https://<your address>/admin/ — other accounts are made there.
+      - key: ADMIN_LOGIN
+        sync: false
+      - key: STUDIO_PASSWORD
+        sync: false
+      # Optional JSON that restores site settings after a restart, for example
+      # {"db_url": "postgresql://...", "bot_tables": ["books"]}
+      - key: STUDIO_SETTINGS
+        sync: false

@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     payme_login: str = "Paycom"
     payme_key: SecretStr | None = None
 
+    # The studio site's settings, connected database and requests.
+    studio_data: Path = BASE_DIR / "studio" / "data"
+
     # The Telegram chat's conversations, which the console reads. Same as the chat's own.
     chat_database: Path = BASE_DIR / "chat.db"
 

@@ -35,6 +35,12 @@ from .gemini_live import make_session, uses_pipeline
 from .session import Caller
 from .tts import make_tts
 
+try:
+    from studio.bot_link import site_context
+except ImportError:  # the phone line can run without the dashboard's files
+    def site_context(*args, **kwargs):
+        return "", frozenset(), {}
+
 log = logging.getLogger("aida.voice.bluetooth")
 
 FRAME_BYTES = 160  # 20 ms of 8 kHz mu-law, Twilio's frame size
@@ -43,6 +49,9 @@ SILENCE = b"\xff" * FRAME_BYTES
 # Audio handed to the player ahead of time. After an interruption this, and the
 # player's own buffer, still plays.
 PLAY_AHEAD_SECONDS = 0.1
+RETRY_SECONDS = 5  # between looks for a phone that isn't there
+CHECK_SECONDS = 10  # between checks that the phone is still there
+AUDIO_WAIT_SECONDS = 8  # how long a call's audio may take to appear after answering
 
 
 # --- The phone ----------------------------------------------------------------
@@ -67,6 +76,33 @@ class Phone(ABC):
         pass
 
 
+def _value(item):
+    """D-Bus hands properties over wrapped in a Variant; tests hand them over bare."""
+    return getattr(item, "value", item)
+
+
+def pick_modem(modems: list[tuple[str, dict]]) -> str | None:
+    """The first modem that can take voice calls: a phone that is connected and on."""
+    for path, properties in modems:
+        interfaces = properties.get("Interfaces")
+        if interfaces and "org.ofono.VoiceCallManager" in _value(interfaces):
+            return path
+    return None
+
+
+def modems_to_wake(modems: list[tuple[str, dict]]) -> list[tuple[str, list[str]]]:
+    """Phones that are joined but not yet switched on, and what to switch on."""
+    out = []
+    for path, properties in modems:
+        interfaces = _value(properties.get("Interfaces") or [])
+        if "org.ofono.VoiceCallManager" in interfaces or _value(properties.get("Type", "")) != "hfp":
+            continue
+        names = [n for n in ("Powered", "Online") if not _value(properties.get(n, False))]
+        if names:
+            out.append((path, names))
+    return out
+
+
 class OfonoPhone(Phone):
     """A phone joined over Bluetooth, through oFono's D-Bus API."""
 
@@ -79,20 +115,17 @@ class OfonoPhone(Phone):
         from dbus_fast.aio import MessageBus
 
         self._bus = bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
-        path = self._modem or await self._find_modem(bus)
-        log.info("listening for calls on %s", path)
-        manager = await self._interface(path, "org.ofono.VoiceCallManager")
-        calls: dict[str, PhoneCall] = {}
         rung: asyncio.Queue[PhoneCall] = asyncio.Queue()
+        calls: dict[str, PhoneCall] = {}
 
         def added(call_path: str, properties: dict) -> None:
-            state = properties["State"].value
+            state = _value(properties["State"])
             if state != "incoming":
                 log.info("ignored a %s call", state)
                 return
             number = properties.get("LineIdentification")
             call = PhoneCall(
-                number=number.value if number else "",
+                number=_value(number) if number else "",
                 answer=lambda: self._call(call_path, "answer"),
                 hang_up=lambda: self._call(call_path, "hangup"),
             )
@@ -103,21 +136,62 @@ class OfonoPhone(Phone):
             if call := calls.pop(call_path, None):
                 call.ended.set()
 
-        manager.on_call_added(added)
-        manager.on_call_removed(removed)
         while True:
-            yield await rung.get()
+            # A phone that walks out of range, or is switched off, takes its modem away:
+            # wait for it to come back instead of listening to nothing.
+            path = self._modem or await self._wait_for_modem()
+            log.info("listening for calls on %s", path)
+            manager = await self._interface(path, "org.ofono.VoiceCallManager")
+            manager.on_call_added(added)
+            manager.on_call_removed(removed)
+            while True:
+                try:
+                    yield await asyncio.wait_for(rung.get(), CHECK_SECONDS)
+                except TimeoutError:
+                    if not await self._still_there(path):
+                        log.warning("the phone went away; waiting for it to come back")
+                        for call in calls.values():
+                            call.ended.set()
+                        calls.clear()
+                        break
 
-    async def _find_modem(self, bus) -> str:
+    async def _modems(self) -> list[tuple[str, dict]]:
         manager = await self._interface("/", "org.ofono.Manager")
-        for path, properties in await manager.call_get_modems():
-            interfaces = properties.get("Interfaces")
-            if interfaces and "org.ofono.VoiceCallManager" in interfaces.value:
+        return list(await manager.call_get_modems())
+
+    async def _wait_for_modem(self) -> str:
+        waited = 0
+        while True:
+            modems = await self._modems()
+            for path, names in modems_to_wake(modems):
+                await self._wake(path, names)
+            if path := pick_modem(modems):
                 return path
-        raise RuntimeError(
-            "oFono has no phone that can take calls. Is the phone paired, connected and "
-            "set up for hands-free calls?"
-        )
+            if waited % 60 == 0:
+                log.warning(
+                    "oFono has no phone that can take calls yet. Is the phone paired, "
+                    "connected, and allowed hands-free calls? (python -m voice.bluetooth_check)"
+                )
+            waited += RETRY_SECONDS
+            await asyncio.sleep(RETRY_SECONDS)
+
+    async def _wake(self, path: str, names: list[str]) -> None:
+        """Switch a phone's modem on: oFono finds it off, and offline, until told."""
+        from dbus_fast import Variant
+
+        modem = await self._interface(path, "org.ofono.Modem")
+        for name in names:
+            try:
+                await modem.call_set_property(name, Variant("b", True))
+                log.info("switched %s %s on", path, name)
+            except Exception as exc:  # noqa: BLE001 - the next round tries again
+                log.info("could not switch %s %s on: %s", path, name, exc)
+
+    async def _still_there(self, path: str) -> bool:
+        try:
+            return pick_modem(await self._modems()) == path
+        except Exception:  # noqa: BLE001 - if oFono is restarting, look again later
+            return False
 
     async def _interface(self, path: str, name: str):
         introspection = await self._bus.introspect("org.ofono", path)
@@ -196,20 +270,39 @@ class PulseAudio(Audio):
                     await process.wait()
 
 
-async def _bluetooth_device(kind: str) -> str:
-    """The first Bluetooth source or sink PulseAudio knows of."""
+async def _listing(kind: str) -> str:
     process = await asyncio.create_subprocess_exec(
         "pactl", "list", "short", kind, stdout=asyncio.subprocess.PIPE
     )
     listing, _ = await process.communicate()
-    for line in listing.decode(errors="replace").splitlines():
+    return listing.decode(errors="replace")
+
+
+def _first_bluetooth(listing: str) -> str | None:
+    for line in listing.splitlines():
         name = line.split("\t")[1] if "\t" in line else ""
         if name.startswith("bluez_") and not name.endswith(".monitor"):
             return name
-    raise RuntimeError(
-        f"no Bluetooth {kind[:-1]} found. Is a call's audio connected? "
-        f"Set BLUETOOTH_{'SOURCE' if kind == 'sources' else 'SINK'} to choose one."
-    )
+    return None
+
+
+async def _bluetooth_device(kind: str, listing=_listing, sleep=asyncio.sleep) -> str:
+    """The first Bluetooth source or sink PulseAudio knows of.
+
+    The phone opens its audio link a moment after the call is answered, so this waits
+    for it rather than failing the call.
+    """
+    waited = 0.0
+    while True:
+        if name := _first_bluetooth(await listing(kind)):
+            return name
+        if waited >= AUDIO_WAIT_SECONDS:
+            raise RuntimeError(
+                f"no Bluetooth {kind[:-1]} appeared. Is the call's audio connected? "
+                f"Set BLUETOOTH_{'SOURCE' if kind == 'sources' else 'SINK'} to choose one."
+            )
+        await sleep(0.5)
+        waited += 0.5
 
 
 # --- Looking like Twilio --------------------------------------------------------
@@ -314,7 +407,9 @@ class BluetoothLine:
         phone: Phone | None = None,
         audio: Callable[[], Audio] | None = None,
         backend: StoreBackend | None = None,
+        site: Callable[[], tuple] = site_context,
     ):
+        self._site = site
         # A call can't be put through to the manager from here, so Aida never offers it.
         self._settings = settings.model_copy(update={"admin_phone": None})
         self._phone = phone or OfonoPhone(settings.bluetooth_modem)
@@ -371,6 +466,9 @@ class BluetoothLine:
             telegram_username=customer.get("telegram_username"),
             name=customer.get("name"),
         )
+        # What the owner chose on the dashboard, read afresh for every call.
+        extra, exclude, chosen = self._site()
+        settings = settings.model_copy(update=chosen)
         await call.answer()
         audio = self._make_audio()
         await audio.open()
@@ -389,6 +487,8 @@ class BluetoothLine:
                 client=store,
             ),
             caller=caller,
+            extra=extra,
+            exclude=exclude,
             call_sid=f"BT{int(time.time() * 1000)}",
             stream_sid="bluetooth",
             send=line.send,

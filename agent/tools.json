@@ -200,6 +200,56 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "describe_databases",
+      "description": "List the store's own connected databases (PostgreSQL, MySQL or SQLite) with their tables and columns. Call it when the customer asks something the catalog tools don't cover, such as delivery areas, branches, opening hours, prices or stock kept elsewhere, or past orders, before saying you don't know.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "query_database",
+      "description": "Ask a connected database one read-only SQL SELECT and get up to 50 rows back. Use only tables and columns that describe_databases listed, and the SQL dialect of that database. Prefer WHERE, LIMIT and aggregates over reading whole tables. Answer the customer in plain words from the rows; never show them SQL, table names or raw rows.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string",
+            "description": "The database's name or id, as describe_databases gave it."
+          },
+          "sql": {
+            "type": "string",
+            "description": "One SELECT statement."
+          }
+        },
+        "required": [
+          "database",
+          "sql"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_request",
+      "description": "Save a request (zayavka) for something create_order can't order, such as an item known only from a connected database, so a human operator contacts the customer. Use it after the customer has given their name and phone number and confirmed them.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_name": {"type": "string", "description": "The customer's name."},
+          "phone": {"type": "string", "description": "Their phone number."},
+          "items": {"type": "string", "description": "What they want, with quantities."},
+          "note": {"type": "string", "description": "Anything else the operator should know."},
+          "lines": {"type": "array", "description": "For goods found in a connected database: the exact variant asked for, by its sku, and how many.", "items": {"type": "object", "properties": {"sku": {"type": "string", "description": "The variant's sku, exactly as the database has it."}, "quantity": {"type": "integer", "minimum": 1}}, "required": ["sku", "quantity"]}},
+          "customer_telegram_id": {"type": "string", "description": "The customer's Telegram id."},
+          "customer_telegram_username": {"type": "string", "description": "Their Telegram username."}
+        },
+        "required": ["customer_name", "phone", "items"],
+        "additionalProperties": false
+      }
     }
   ],
   "endpoints": {
@@ -251,6 +301,22 @@
         "customer_telegram_username",
         "customer_phone",
         "last_spoken"
+      ]
+    },
+    "describe_databases": {
+      "method": "GET",
+      "path": "/api/knowledge/databases"
+    },
+    "query_database": {
+      "method": "POST",
+      "path": "/api/knowledge/query"
+    },
+    "create_request": {
+      "method": "POST",
+      "path": "/api/knowledge/requests",
+      "session_fields": [
+        "customer_telegram_id",
+        "customer_telegram_username"
       ]
     }
   }

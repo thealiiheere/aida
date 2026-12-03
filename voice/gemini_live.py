@@ -59,10 +59,12 @@ def declarations(tools: list[dict]) -> list[dict]:
     ]  # fmt: skip
 
 
-def make_session(settings: VoiceSettings, *, llm, tts, **call) -> "CallSession | GeminiLiveSession":
+def make_session(
+    settings: VoiceSettings, *, llm, tts, extra: str = "", exclude=frozenset(), **call
+) -> "CallSession | GeminiLiveSession":
     """The session VOICE_ENGINE asks for, for one call."""
     if settings.voice_engine == "gemini_live":
-        return GeminiLiveSession(settings=settings, **call)
+        return GeminiLiveSession(settings=settings, extra=extra, exclude=exclude, **call)
     return CallSession(settings=settings, stt=make_stt(settings), tts=tts, llm=llm, **call)
 
 
@@ -84,7 +86,11 @@ class GeminiLiveSession:
         stream_sid: str,
         send: Callable[[dict], Awaitable[None]],
         clock: Callable[[], float] = time.monotonic,
+        extra: str = "",
+        exclude=frozenset(),
     ):
+        self._extra = extra  # more instructions, from the dashboard
+        self._exclude = set(exclude)  # tools that aren't offered on this call
         self._settings = settings
         self._tools = tools
         self._caller = caller
@@ -238,6 +244,7 @@ class GeminiLiveSession:
             [
                 voice_prompt(settings.store_name, settings.admin_name, settings.voice_language),
                 _call_context(self._caller),
+                *([self._extra] if self._extra else []),
                 "# Starting the call\n\nWhen told the caller has connected, greet them first, "
                 f"in these words or close to them: {greeting}",
             ]
@@ -251,7 +258,9 @@ class GeminiLiveSession:
                 },
             },
             "systemInstruction": {"parts": [{"text": system}]},
-            "tools": [{"functionDeclarations": declarations(live_definitions())}],
+            "tools": [{"functionDeclarations": declarations(
+                [t for t in live_definitions() if t["name"] not in self._exclude]
+            )}],
             "inputAudioTranscription": {},
             "outputAudioTranscription": {},
             # Without this an audio session ends after 15 minutes.
@@ -342,7 +351,10 @@ class GeminiLiveSession:
         responses = []
         for call in calls:
             name, arguments = call.get("name", ""), call.get("args") or {}
-            result = await run_tool(self._tools, name, arguments)
+            if name in self._exclude:
+                result = {"ok": False, "error": {"code": "unavailable", "message": "This is not available."}}
+            else:
+                result = await run_tool(self._tools, name, arguments)
             if name == "create_order" and result["ok"]:
                 self.order_ids.append(result["data"]["order_id"])
             if name == "escalate_to_human":

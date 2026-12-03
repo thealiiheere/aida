@@ -338,7 +338,7 @@ class Aida:
         if call["name"] == "escalate_to_human":
             if not await self._hand_over(chat, result):
                 result = no_manager()
-        elif call["name"] == "notify_admin_order":
+        elif call["name"] in ("notify_admin_order", "create_request"):
             self._remember(chat, result)
         return tool_result(call, result)
 

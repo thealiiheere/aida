@@ -130,7 +130,7 @@ def test_what_claude_is_sent(world):
             first, second = w.claude.requests
             assert first["model"] == "claude-opus-5-5" and first["output_config"]["effort"] == "low"
             assert first["system"][0]["text"] == chat_prompt("Test Store", "Kim")
-            assert len(first["tools"]) == 7 and first["fallbacks"] == "default"
+            assert len(first["tools"]) == 10 and first["fallbacks"] == "default"
             assert "customer_telegram_id" not in json.dumps(first["tools"])
             assert words(first["messages"][0]) == ["Do you have mugs?"]
             assert second["system"] == first["system"] and second["tools"] == first["tools"]

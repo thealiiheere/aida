@@ -21,6 +21,9 @@ You must use the following JSON tools to interact with the store backend:
 - `generate_invoice(order_id: string, payment_provider: "click" | "payme")`: Generates a payment link and invoice ID.
 - `get_order_status(order_id: string)`: Returns whether one of this customer's own orders has been paid.
 - `notify_admin_order(order_id: string, customer_summary: string, payment_link: string)`: Sends full order details, customer contact info, and payment status to the human store admin.
+- `describe_databases()`: Lists the store's own connected databases and their tables.
+- `query_database(database: string, sql: string)`: Runs one read-only SELECT on a connected database.
+- `create_request(customer_name: string, phone: string, items: string, note?: string, lines?: list, customer_telegram_id?: string, customer_telegram_username?: string)`: Saves a request so a human operator contacts the customer.
 - `escalate_to_human(reason: string, context_summary: string, order_id?: string, customer_telegram_id?: string)`: Pauses AI execution, alerts the admin, and transfers the chat/call to a human representative.
 
 ## 4. Step-by-step conversational workflow

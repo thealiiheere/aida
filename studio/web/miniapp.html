@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Aida</title>
+<link rel="icon" type="image/png" href="logo.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-secondary-bg-color,#0e1621);--bar:var(--tg-theme-bg-color,#17212b);--text:var(--tg-theme-text-color,#eef2f6);--muted:var(--tg-theme-hint-color,#7f91a4);--accent:var(--tg-theme-button-color,#4a9fe8);--onaccent:var(--tg-theme-button-text-color,#fff);--bad:#e0455a}
+*{box-sizing:border-box}
+body{position:relative;margin:0;height:var(--tg-viewport-stable-height,100dvh);display:flex;flex-direction:column;overflow:hidden;font:15px/1.45 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+button:disabled{opacity:.5}
+.chatbar{display:flex;gap:12px;align-items:center;padding:9px 14px;background:var(--bar)}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--onaccent);font-weight:700}
+.peer{flex:1;min-width:0;line-height:1.3}
+.peer b{display:block}
+#status{display:block;font-size:12.5px;color:var(--muted)}
+.round{width:46px;height:46px;border-radius:50%}
+#live{color:var(--accent)}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:14px}
+#log>:first-child{margin-top:auto}
+.msg{max-width:84%;align-self:flex-start;padding:7px 12px;border-radius:16px 16px 16px 4px;background:var(--bar);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg:empty{display:none}
+.msg.user{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--accent);color:var(--onaccent)}
+.msg.info,.msg.error{align-self:center;text-align:center;background:rgba(0,0,0,.28);color:#fff;border-radius:14px;font-size:12.5px;padding:4px 12px}
+.msg.error{background:var(--bad)}
+.composer{display:flex;gap:8px;align-items:center;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+#text{flex:1;min-width:0;background:var(--bar);border-radius:24px;padding:12px 16px;outline:0;font-size:16px}
+#voice,#send{background:var(--accent);color:var(--onaccent)}
+#send{display:none}
+.composer:has(#text:not(:placeholder-shown)) #send{display:grid}
+.composer:has(#text:not(:placeholder-shown)) #voice:not(.rec){display:none}
+button.rec{background:var(--bad)!important;color:#fff!important}
+.alt,button.rec .main{display:none}
+button.rec .alt{display:block}
+#chat.on,.callhost{position:relative}
+#call{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;background:#0e1621;color:#fff;text-align:center}
+#call[hidden]{display:none}
+#orb{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:700;background:#2f8ae0;margin-bottom:14px;box-shadow:0 0 0 calc(var(--level,0) * 1px) rgba(74,159,232,.28);transition:box-shadow .1s,background .2s}
+#orb.talking{background:#2fae5f}
+#call b{font-size:22px}
+#callState{font-size:15px;color:#9fc7ee}
+#callTime{font-size:13px;color:#7f91a4}
+#caption{min-height:3em;max-width:520px;margin:14px 0;font-size:16px;color:#dbe6f0;overflow:hidden}
+#hangup{width:68px;height:68px;border-radius:50%;border:0;background:#e0455a;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+#hangup svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#live{background:#2fae5f;color:#fff}
+#voice{background:var(--bar);color:var(--accent)}
+#orb.talking{box-shadow:0 0 0 14px rgba(47,174,95,.45)}
+</style>
+</head>
+<body>
+<div class="chatbar">
+  <img class="avatar" src="logo.png" alt="">
+  <div class="peer"><b>Aida</b><span id="status">ulanmoqda…</span></div>
+</div>
+<div id="log" aria-live="polite"></div>
+  <div id="call" hidden>
+    <img id="orb" src="logo.png" alt="">
+    <b>Aida</b>
+    <span id="callState">Ulanmoqda…</span>
+    <span id="callTime">00:00</span>
+    <p id="caption" aria-live="polite"></p>
+    <button id="hangup" type="button" aria-label="Qo'ng'iroqni tugatish"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+<div class="composer">
+  <input id="text" placeholder="Xabar" maxlength="2000" aria-label="Xabar" autocomplete="off">
+  <button id="voice" class="round" aria-label="Ovozli xabar" disabled><svg class="main" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="alt" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+  <button id="send" class="round" aria-label="Yuborish" disabled><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12Zm7.5 1.5L20 4"/></svg></button>
+  <button id="live" class="round" aria-label="Jonli suhbat" disabled><svg class="main" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><svg class="alt" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const telegram = window.Telegram?.WebApp;
+telegram?.ready(); telegram?.expand();
+const VOICE = 5; // louder than this (0-100) counts as speech when finding phrases
+let ws, ready = false, mode = 'live', player, playAt = 0, playing = [];
+let mic, opening, recording = null, live = false, liveOn = false, busy = false, partial = {};
+
+function add(text, cls) {
+  const e = document.createElement('div');
+  e.className = 'msg ' + cls; e.textContent = text;
+  $('#log').append(e); $('#log').scrollTop = 1e9;
+  return e;
+}
+function status(text) { $('#status').textContent = text || 'onlayn'; }
+function send(m) {
+  if (ready && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; }
+  add('Aloqa yo\'q. Birozdan keyin urinib ko\'ring.', 'error');
+  return false;
+}
+function enable(on) { for (const b of ['#live', '#voice', '#send']) $(b).disabled = !on; }
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => ws.send(JSON.stringify({initData: telegram?.initData || ''}));
+  ws.onmessage = e => on(JSON.parse(e.data));
+  ws.onclose = e => {
+    ready = false; busy = false; endLive(false); enable(false);
+    if (e.code === 4001) { status('ochilmadi'); add('Ilovani Telegramdagi bot orqali oching. Ochilgan bo\'lsa, yopib qayta oching.', 'error'); return; }
+    if (e.code === 4002) { status('ochilmadi'); add('Ilova boshqa oynada ochiq.', 'error'); return; }
+    status('qayta ulanmoqda…'); setTimeout(connect, 3000);
+  };
+}
+function on(m) {
+  if (m.type === 'ready') {
+    ready = true; mode = m.mode; enable(true); status();
+    if (!$('#log').children.length) add(`Assalomu alaykum! Men ${m.store} yordamchisi Aidaman, sun'iy intellektman. Nima kerak?`, 'aida');
+  }
+  else if (m.type === 'message') add(m.text, m.role);
+  else if (m.type === 'working') working = true;
+  else if (m.type === 'partial') { $('#caption').textContent = ((partial[m.role]?.textContent || '') + m.text).slice(-160); const p = partial[m.role] ||= add('', m.role); p.textContent += m.text; $('#log').scrollTop = 1e9; }
+  else if (m.type === 'turn_end') { partial = {}; busy = false; if (!live) status(); }
+  else if (m.type === 'audio') play(m.data, m.rate);
+  else if (m.type === 'stop_audio') stopAudio();
+  else if (m.type === 'error') add(m.text, 'error');
+  else if (m.type === 'notice') add(m.text, 'info');
+  else if (m.type === 'request') { add(`Zayavka #${m.id} qabul qilindi. Operator siz bilan bog'lanadi.`, 'info'); telegram?.HapticFeedback?.notificationOccurred('success'); }
+  else if (m.type === 'live' && live) { if (m.on) { liveOn = true; callStarted = Date.now(); status('jonli suhbat'); } else endLive(false); }
+}
+
+function audioOut() { player ||= new AudioContext(); player.resume(); return player; }
+function play(data, rate) {
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  if (!pcm.length) return;
+  const ctx = audioOut(), buffer = ctx.createBuffer(1, pcm.length, rate), out = buffer.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer; source.connect(ctx.destination);
+  playAt = Math.max(playAt, ctx.currentTime + .05);
+  source.start(playAt); playAt += buffer.duration;
+  playing.push(source);
+  source.onended = () => playing = playing.filter(s => s !== source);
+}
+function stopAudio() { for (const s of playing) s.stop(); playing = []; playAt = 0; }
+
+// The microphone as 100 ms frames of 16 kHz PCM, whatever rate the phone records at.
+const worklet = `
+class Mic extends AudioWorkletProcessor {
+  constructor(){super();this.buf=[];this.at=0;this.step=sampleRate/16000}
+  process(inputs){const c=inputs[0][0];if(c){
+    for(;this.at<c.length;this.at+=this.step){const i=Math.floor(this.at),t=this.at-i,a=c[i],b=c[Math.min(i+1,c.length-1)];this.buf.push(a+(b-a)*t)}
+    this.at-=c.length;
+    while(this.buf.length>=1600){const f=this.buf.splice(0,1600),p=new Int16Array(1600);let s=0;
+      for(let i=0;i<1600;i++){const v=Math.max(-1,Math.min(1,f[i]));p[i]=v*32767;s+=v*v}
+      this.port.postMessage({pcm:p,level:Math.min(100,Math.sqrt(s/1600)*400)},[p.buffer])}}
+    return true}
+}
+registerProcessor('mic',Mic)`;
+function openMic() {
+  if (mic) return Promise.resolve(true);
+  opening ||= (async () => {
+    let stream, ctx;
+    try {
+      ctx = new AudioContext();
+      stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], {type: 'text/javascript'})));
+      const node = new AudioWorkletNode(ctx, 'mic');
+      node.port.onmessage = e => frame(e.data);
+      ctx.createMediaStreamSource(stream).connect(node);
+      node.connect(ctx.destination);
+      await ctx.resume();
+      mic = {stream, ctx};
+      return true;
+    } catch {
+      stream?.getTracks().forEach(t => t.stop()); ctx?.close();
+      add('Mikrofon ochilmadi. Telegramga mikrofon ruxsatini bering.', 'error');
+      return false;
+    } finally { opening = null; }
+  })();
+  return opening;
+}
+function closeMic() {
+  if (!mic || recording || live) return;
+  mic.stream.getTracks().forEach(t => t.stop()); mic.ctx.close(); mic = null;
+}
+function b64(chunks) {
+  let s = '';
+  for (const c of chunks) { const bytes = new Uint8Array(c.buffer); for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); }
+  return btoa(s);
+}
+let before = [], hang = 0, phrase = null, loudFrames = 0;
+function resetGate() { before = []; hang = 0; phrase = null; loudFrames = 0; }
+function frame({pcm, level}) {
+  micLevel = level;
+  const loud = level >= VOICE;
+  if (recording) { recording.push(pcm); if (recording.length >= 590) finishVoice(); return; }
+  if (!live) return;
+  if (mode === 'live') {
+    if (liveOn) send({type: 'live_audio', data: b64([pcm])});
+    return;
+  }
+  if (busy || playing.length) { resetGate(); return; }
+  if (!phrase) { before.push(pcm); if (before.length > 3) before.shift(); if (loud) { phrase = before; before = []; loudFrames = 1; hang = 0; } return; }
+  phrase.push(pcm);
+  if (loud) { loudFrames++; hang = 0; } else hang++;
+  if (hang >= 9 || phrase.length >= 300) { if (loudFrames >= 3 && send({type: 'voice', data: b64(phrase)})) { busy = true; status('yozmoqda…'); } resetGate(); }
+}
+function finishVoice() {
+  const chunks = recording; recording = null;
+  $('#voice').classList.remove('rec'); status();
+  if (chunks.length >= 3 && send({type: 'voice', data: b64(chunks)})) { busy = true; status('yozmoqda…'); add('Ovozli xabar yuborildi', 'info'); }
+  closeMic();
+}
+$('#voice').onclick = async () => {
+  if (recording) return finishVoice();
+  if (live) return add('Avval jonli suhbatni tugating.', 'info');
+  audioOut(); stopAudio();
+  if (!await openMic() || recording) return;
+  recording = []; $('#voice').classList.add('rec'); status('ovoz yozilmoqda…');
+};
+function endLive(tell) {
+  if (!live) return;
+  live = liveOn = false; hideCall(); resetGate(); stopAudio();
+  if (tell) send({type: 'live_stop'});
+  $('#live').classList.remove('rec'); status(); add('Jonli suhbat tugadi.', 'info'); closeMic();
+}
+$('#live').onclick = async () => {
+  if (live) return endLive(true);
+  if (recording) return;
+  audioOut(); stopAudio();
+  if (!await openMic() || live) return;
+  live = true; resetGate(); showCall(); $('#live').classList.add('rec');
+  if (mode === 'live') { status('ulanmoqda…'); send({type: 'live_start'}); } else { callStarted = Date.now(); status('jonli suhbat'); }
+};
+// The server ends a long live conversation without a "live" message: notice it here.
+const handle = on;
+on = m => { handle(m); if (m.type === 'notice' && live) endLive(false); };
+// ---- The call screen ----
+let callStarted = 0, callTimer = null, working = false, micLevel = 0;
+function showCall() {
+  callStarted = 0; working = false; $('#caption').textContent = ''; $('#call').hidden = false;
+  callTimer = setInterval(() => {
+    const talking = playing.length > 0;
+    if (talking) working = false;
+    $('#orb').classList.toggle('talking', talking);
+    $('#orb').style.setProperty('--level', talking ? 14 : Math.min(40, micLevel));
+    $('#callState').textContent = !callStarted ? 'Ulanmoqda…' : talking ? 'Aida gapiryapti' : working ? 'Qidiryapti…' : 'Eshityapman, gapiring';
+    const s = callStarted ? Math.floor((Date.now() - callStarted) / 1000) : 0;
+    $('#callTime').textContent = String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 150);
+}
+function hideCall() { clearInterval(callTimer); $('#call').hidden = true; }
+$('#hangup').onclick = () => endLive(true);
+
+function sendText() {
+  const text = $('#text').value.trim();
+  if (!text) return;
+  audioOut();
+  if (send({type: 'text', text})) { add(text, 'user'); $('#text').value = ''; if (!liveOn) { busy = true; status('yozmoqda…'); } }
+}
+$('#send').onclick = sendText;
+$('#text').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) sendText(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { endLive(true); if (recording) finishVoice(); } });
+connect();
+</script>
+</body>
+</html>
