@@ -31,7 +31,10 @@ CREATE_REQUEST = _tool(
     "after the customer has told you their name and phone number and confirmed them.",
     {
         "customer_name": _text("The customer's name"),
-        "phone": _text("Phone number, digits"),
+        "phone": _text(
+            "The phone number exactly as the customer gave it, with its country code, e.g. "
+            "+998 90 123 45 67. Never drop, add or reorder digits."
+        ),
         "items": _text("What they want, with quantities"),
         "note": _text("Anything else the operator should know"),
         "lines": {
@@ -126,7 +129,8 @@ class StudioTools:
             "no markdown, tables or emoji.",
             "# Requests\n\nWhen someone wants to buy or order something, take a request: ask "
             "what they want and how many, their name and their phone number. Repeat the phone "
-            "number back and wait for a yes, then call create_request. After it succeeds, tell "
+            "number back and wait for the customer's yes in their next message; only then "
+            "call create_request, never in the same turn as asking. After it succeeds, tell "
             "them a human operator will contact them. Never claim it was saved if the tool "
             "failed. You can't take payments or promise delivery times. For goods from the "
             "database, say in items exactly what was chosen (name, colour, size, how many). If "
