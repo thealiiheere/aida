@@ -85,7 +85,7 @@ unit aida-voice "Aida phone line" \
 unit aida-chat "Aida Telegram chat" "python -m chat"
 # The dashboard and the SIP number. The store and the chat already run above.
 unit aida-studio "Aida dashboard and SIP number" "python -m studio.hosted"
-sed -i "/^\[Service\]$/a EnvironmentFile=$HOME_DIR/.env.studio\nEnvironment=PORT=$STUDIO_PORT RUN_STORE=0 RUN_BOT=0 SIP_RTP_PORTS=$RTP_PORTS" \
+sed -i "/^\[Service\]$/a EnvironmentFile=$HOME_DIR/.env.studio\nEnvironment=HOST=127.0.0.1 PORT=$STUDIO_PORT RUN_STORE=0 RUN_BOT=0 SIP_RTP_PORTS=$RTP_PORTS" \
     /etc/systemd/system/aida-studio.service
 # The chat and the phone line need the store.
 sed -i "s/^After=network-online.target$/After=network-online.target aida-store.service/" \

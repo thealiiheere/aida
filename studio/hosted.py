@@ -132,7 +132,7 @@ def main() -> int:
     app = Gate(public, studio)
     web = uvicorn.Server(
         uvicorn.Config(
-            app, host="0.0.0.0", port=int(os.environ.get("PORT", "10000")),
+            app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "10000")),
             ws_max_size=3_000_000, lifespan="on",
         )  # fmt: skip
     )
