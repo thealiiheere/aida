@@ -110,9 +110,13 @@ def main() -> int:
         return 1
     seed_settings(os.environ.get("STUDIO_SETTINGS", ""), Config(DATA))
 
-    others = [
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"]
-    ]
+    # RUN_STORE=0 and RUN_BOT=0 where the store and the chat already run on their own,
+    # as on a server set up by deploy/setup-server.sh.
+    others = []
+    if os.environ.get("RUN_STORE", "1") != "0":
+        others.append(
+            [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"]
+        )
     if os.environ.get("RUN_BOT", "1") != "0":
         others.append([sys.executable, "-m", "chat"])
     children = [subprocess.Popen(command) for command in others]
