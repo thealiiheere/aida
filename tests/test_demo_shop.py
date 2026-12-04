@@ -16,6 +16,8 @@ def test_the_demo_shop_is_read_searched_and_its_stock_taken(tmp_path):
         assert len(seen["shelf"]) == 19  # the archived model is left out
         assert seen["orders"] and all(o["items"] for o in seen["orders"])
         assert "StoreInfo" in database.tables()
+        archived = database.read('SELECT sum(i.quantity) FROM "Inventory" i JOIN "ProductVariant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" WHERE p.archived = 1')
+        assert archived["rows"][0][0] == 0
 
         # A customer's words point at one variant, by name, colour and size.
         (line,) = shop.guess(database, "Slim jinsi qora 32 razmer, 2 ta")

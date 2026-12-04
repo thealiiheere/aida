@@ -166,6 +166,8 @@ def make(path: Path, seed: int = 7) -> dict:
                     sku = f"P{n:02}-{COLOR_CODES[colour]}-{size if size != 'Yagona' else 'ONE'}"
                     # Mostly in stock; now and then sold out, and the edge sizes run low.
                     stock = 0 if chance.random() < 0.12 else chance.randint(1, 4 if size in ("S", "XL", "39", "44") else 15)
+                    if archived:  # withdrawn from sale: nothing left
+                        stock = 0
                     db.execute('INSERT INTO "ProductVariant" VALUES (?, ?, ?, ?, ?)', (variant, product, sku, colour, size))
                     db.execute('INSERT INTO "Inventory" VALUES (?, ?, ?)', (f"i{variant[1:]}", variant, stock))
                     if not archived:
