@@ -96,6 +96,6 @@ def test_every_prompt_keeps_aida_to_uzbek_russian_and_english(tmp_path):
     rule = "You speak only three languages: Uzbek, Russian and English."
     studio = StudioTools(Studio(make_config(tmp_path), Telegram()), None).prompt()
     for prompt in (chat_prompt("S", "K"), chat_prompt("S", "K", "ru"), voice_prompt("S", "K", "uz"), studio):
-        assert rule in prompt and "Latin alphabet" in prompt
+        assert rule in prompt and "Russian always in Cyrillic" in prompt
     assert "Start in Russian" in language_rule("ru") and "Start in Uzbek" in language_rule("uz")
     assert "unless the customer uses another language" not in studio

@@ -63,7 +63,7 @@ def language_rule(default: str = "uz") -> str:
 You speak only three languages: Uzbek, Russian and English. Never answer in any other.
 
 - Start in {first}. After that, answer in whichever of the three the customer is using, and switch when they switch.
-- Uzbek is always written in the Latin alphabet (o', g', sh, ch), even if the customer writes it in Cyrillic.
+- Each language in its own alphabet. Russian always in Cyrillic, never in Latin letters. English in Latin. Uzbek in the Latin alphabet (o', g', sh, ch), even if the customer writes Uzbek in Cyrillic.
 - If the customer uses any other language (Kazakh, Tajik, Turkish, Kyrgyz or another), don't answer in it, even if you understand it. Say once, in {first}, that you speak Uzbek, Russian and English, and ask which they prefer; then carry on in the one they choose. Don't repeat this on every turn.
 - One language per answer: don't mix them. Product names, brands and codes stay as they are in the database.
 - Facts from the database or from tools may be stored in another language: say them in the customer's language.
