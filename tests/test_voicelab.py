@@ -394,6 +394,10 @@ def test_uzbek_turns_are_not_backchannels(text):
 def test_uzbek_prompt_and_lines():
     english = voice_prompt("Test Store", "Kim")
     uzbek = voice_prompt("Test Store", "Kim", "uz")
+    from agent.language import language_rule
+
+    english = english.removesuffix("\n\n" + language_rule("en"))
+    assert uzbek.endswith(language_rule("uz"))
     assert uzbek.startswith(english) and "everything you say is in Uzbek" in uzbek
     assert "Uzbek" not in english.split("# Guardrails")[0]
     lines = LINES["uz"]

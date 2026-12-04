@@ -72,6 +72,10 @@ def test_a_comma_after_a_price_is_kept():
 def test_russian_prompt_and_lines():
     english = voice_prompt("Test Store", "Kim")
     russian = voice_prompt("Test Store", "Kim", "ru")
+    from agent.language import language_rule
+
+    english = english.removesuffix("\n\n" + language_rule("en"))
+    assert russian.endswith(language_rule("ru"))
     assert russian.startswith(english) and "everything you say is in Russian" in russian
     lines = LINES["ru"]
     assert lines.greeting.format(store="Test Store").startswith("Здравствуйте! Добро пожаловать")
@@ -80,3 +84,18 @@ def test_russian_prompt_and_lines():
         assert language_of(line, "uz") == "ru"
     for line in (*LINES["uz"].fillers, LINES["uz"].greeting, LINES["uz"].hiccup):
         assert language_of(line, "en") == "uz"
+
+
+def test_every_prompt_keeps_aida_to_uzbek_russian_and_english(tmp_path):
+    from agent.language import language_rule
+    from agent.prompts import chat_prompt, voice_prompt
+    from studio.server import Studio
+    from studio.tools import StudioTools
+    from tests.test_studio import Telegram, make_config
+
+    rule = "You speak only three languages: Uzbek, Russian and English."
+    studio = StudioTools(Studio(make_config(tmp_path), Telegram()), None).prompt()
+    for prompt in (chat_prompt("S", "K"), chat_prompt("S", "K", "ru"), voice_prompt("S", "K", "uz"), studio):
+        assert rule in prompt and "Latin alphabet" in prompt
+    assert "Start in Russian" in language_rule("ru") and "Start in Uzbek" in language_rule("uz")
+    assert "unless the customer uses another language" not in studio

@@ -6,6 +6,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 
+from agent.language import language_rule
 from app.telegram import TelegramError
 
 from .database import Database, DbError
@@ -13,7 +14,6 @@ from .orders import clean_lines, operator_message
 
 log = logging.getLogger("aida.studio")
 
-LANGUAGES = {"uz": "Uzbek (Latin script)", "ru": "Russian", "en": "English"}
 DIALECTS = {"sqlite": "SQLite", "postgresql": "PostgreSQL", "mysql": "MySQL"}
 
 
@@ -124,10 +124,10 @@ class StudioTools:
         config = self._app.config
         store = config.settings().store_name
         parts = [
-            f"You are Aida, the AI assistant of {store}. Speak "
-            f"{LANGUAGES[config.get('language')]} unless the customer uses another language. "
+            f"You are Aida, the AI assistant of {store}. "
             "Keep answers short and natural, as in conversation: they may be read aloud, so "
             "no markdown, tables or emoji.",
+            language_rule(config.get("language")),
             "# Requests\n\nWhen someone wants to buy or order something, take a request: ask "
             "what they want and how many, their name and their phone number. Repeat the phone "
             "number back and wait for the customer's yes in their next message; only then "
