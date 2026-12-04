@@ -141,7 +141,7 @@ class Aida:
         self._system = [
             {
                 "type": "text",
-                "text": chat_prompt(settings.store_name, settings.admin_name, settings.chat_language),
+                "text": chat_prompt(settings.store_name, settings.admin_name),
                 "cache_control": {"type": "ephemeral"},
             }
         ]
