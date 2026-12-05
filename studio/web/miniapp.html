@@ -81,6 +81,8 @@ telegram?.ready(); telegram?.expand();
 const VOICE = 5; // louder than this (0-100) counts as speech when finding phrases
 let ws, ready = false, mode = 'live', player, playAt = 0, playing = [];
 let mic, opening, recording = null, live = false, liveOn = false, busy = false, partial = {};
+// This chat: after a dropped connection the server carries on with it.
+const chatId = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
 
 function add(text, cls) {
   const e = document.createElement('div');
@@ -96,10 +98,11 @@ function send(m) {
 }
 function enable(on) { for (const b of ['#live', '#voice', '#send']) $(b).disabled = !on; }
 function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?chat=' + chatId);
   ws.onopen = () => ws.send(JSON.stringify({initData: telegram?.initData || ''}));
   ws.onmessage = e => on(JSON.parse(e.data));
   ws.onclose = e => {
+    if (busy && e.code !== 4001 && e.code !== 4002) add('Aloqa uzildi, javob kelmadi. Savolni qayta yuboring.', 'error');
     ready = false; busy = false; endLive(false); enable(false);
     if (e.code === 4001) { status('ochilmadi'); add('Ilovani Telegramdagi bot orqali oching. Ochilgan bo\'lsa, yopib qayta oching.', 'error'); return; }
     if (e.code === 4002) { status('ochilmadi'); add('Ilova boshqa oynada ochiq.', 'error'); return; }
@@ -217,6 +220,7 @@ $('#voice').onclick = async () => {
 function endLive(tell) {
   if (!live) return;
   live = liveOn = false; hideCall(); resetGate(); stopAudio();
+  partial = {};  // a call cut off mid-sentence: the next words get bubbles of their own
   if (tell) send({type: 'live_stop'});
   $('#live').classList.remove('rec'); status(); add('Jonli suhbat tugadi.', 'info'); closeMic();
 }

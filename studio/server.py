@@ -17,7 +17,7 @@ from agent.llm import LlmError, make_llm
 from app.config import Settings
 from app.telegram import TelegramNotifier
 
-from .brain import Brain
+from .brain import Brain, Chats
 from .config import Config
 from . import shop, store
 from .orders import STATUSES, clean_lines
@@ -117,6 +117,7 @@ def create_app(
     app.state.users = users
     spaces = Spaces(studio.config, lambda c, t: Studio(c, t, studio.llm_factory))
     spaces_folder = studio.config.folder / "users"
+    chats = Chats()
 
     def active(key: str) -> bool:
         return not auth or key == "admin" or any(u["login"] == key and u["active"] for u in users.all())
@@ -447,7 +448,16 @@ def create_app(
         space = studio if admin else await asyncio.to_thread(spaces.get, user["login"])
         # Checked again on every message, so a switched-off account stops at once.
         still = (lambda: users.who(token) is not None) if auth else (lambda: True)
-        await Page(space, ws, still=still).run()
+        page = Page(space, ws, still=still)
+        # The page's own id for its chat, so a dropped connection carries on where it stopped.
+        key = (user.get("login", ""), ws.query_params.get("chat", "")[:64])
+        if key[1]:
+            chats.attach(key, page.brain)
+        try:
+            await page.run()
+        finally:
+            if key[1]:
+                chats.detach(key, page.brain)
 
     return app
 
@@ -477,6 +487,10 @@ class Page:
         self._jobs: set[asyncio.Task] = set()
         self._live: LiveSession | None = None
         self._live_task: asyncio.Task | None = None
+
+    @property
+    def brain(self) -> Brain:
+        return self._brain
 
     async def emit(self, message: dict) -> None:
         async with self._sending:

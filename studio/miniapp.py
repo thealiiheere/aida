@@ -26,7 +26,7 @@ from agent.llm import make_llm
 from app.config import Settings
 from app.telegram import TelegramNotifier
 
-from .brain import Brain
+from .brain import Brain, Chats
 from .config import DATA, Config
 from .database import Database, DbError, shared_database
 from .orders import Requests
@@ -220,6 +220,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limits = limits or Limits()
+    chats = Chats()
 
     @app.get("/")
     def page():
@@ -251,7 +252,16 @@ def create_app(
             await ws.send_json(
                 {"type": "ready", "mode": visit.config.get("mode"), "store": settings.store_name}
             )
-            await CustomerPage(visit, ws, user, limits).run()
+            page = CustomerPage(visit, ws, user, limits)
+            # The page's own id for its chat, so a dropped connection carries on.
+            key = (user["id"], ws.query_params.get("chat", "")[:64])
+            if key[1]:
+                chats.attach(key, page.brain)
+            try:
+                await page.run()
+            finally:
+                if key[1]:
+                    chats.detach(key, page.brain)
         finally:
             limits.pages[user["id"]] -= 1
             if visit:

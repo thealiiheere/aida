@@ -1,6 +1,9 @@
 """One typed (or transcribed) turn, answered by whichever AI the site has chosen."""
 
 import json
+import math
+import time
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 
 from agent.history import Conversation, tool_uses
@@ -85,6 +88,46 @@ class Brain:
             if block["type"] == "text"
         ]
         return "\n".join(lines)[-limit:]
+
+
+class Chats:
+    """Each open chat's conversation, by the id its page made up when it loaded.
+
+    A page whose connection drops reconnects by itself and still shows the whole chat,
+    so Aida must carry on from it too, not start over. The server may notice the old
+    connection is gone before or after the new one arrives: both work.
+    """
+
+    def __init__(self, minutes: float = 30, most: int = 200, clock: Callable[[], float] = time.monotonic):
+        self._seconds = minutes * 60
+        self._most = most
+        self._clock = clock
+        # key -> (when it closed, or inf while open; its Brain while open, else the Conversation)
+        self._chats: OrderedDict[tuple, tuple[float, "Brain | Conversation"]] = OrderedDict()
+
+    def attach(self, key: tuple, brain: "Brain") -> None:
+        """A page connected: give it the conversation so far, if there is one."""
+        self._forget_old()
+        if found := self._chats.pop(key, None):
+            earlier = found[1].conversation if isinstance(found[1], Brain) else found[1]
+            # Words only: the drop may have cut a turn between a tool call and its result.
+            brain.conversation = _words_only(earlier)
+        self._chats[key] = (math.inf, brain)
+
+    def detach(self, key: tuple, brain: "Brain") -> None:
+        """The page's connection closed: keep its conversation for a while."""
+        found = self._chats.get(key)
+        if found and found[1] is brain:  # not if a newer connection already took over
+            self._chats[key] = (self._clock(), brain.conversation)
+            self._chats.move_to_end(key)
+        self._forget_old()
+
+    def _forget_old(self) -> None:
+        now = self._clock()
+        closed = [k for k, (when, _) in self._chats.items() if when != math.inf]
+        for key in closed:
+            if now - self._chats[key][0] > self._seconds or len(self._chats) > self._most:
+                del self._chats[key]
 
 
 def _words_only(old: Conversation) -> Conversation:

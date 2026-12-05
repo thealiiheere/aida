@@ -85,7 +85,9 @@ section#chat.on{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-temp
 #engine:empty{display:none}
 #log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:24px 26px}
 #log:empty::before{content:"Xabar yozing yoki qo'ng'iroq tugmasini bosing";margin:auto;color:var(--muted);text-align:center}
-.msg{position:relative;align-self:flex-start;max-width:min(72%,560px);padding:12px 18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+/* flex:none: in the scrolling column a message never shrinks below its text. Aida's
+   min-height replaces the min-height:auto that would otherwise stop that. */
+.msg{flex:none;position:relative;align-self:flex-start;max-width:min(72%,560px);padding:12px 18px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .msg:empty{display:none}
 .msg.aida{margin-left:74px;background:var(--in);min-height:44px}
 .msg.aida::before{content:"";position:absolute;left:-74px;top:0;width:56px;height:56px;border-radius:50%;background:#bcd9ff url(robot.webp) no-repeat 48% 33%/210% auto}
@@ -442,6 +444,8 @@ const $ = s => document.querySelector(s);
 let config = {}, ws, player, playAt = 0, playing = [];
 let mic, recording = null, live = false, liveOn = false, calibrating = null, busy = false;
 let partial = {};
+// This tab's chat: after a dropped connection the server carries on with it.
+const chatId = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -474,9 +478,9 @@ function send(m) {
   return false;
 }
 function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname + 'ws');
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname + 'ws?chat=' + chatId);
   ws.onopen = () => { $('#state').textContent = 'onlayn'; $('#state').className = 'ok'; };
-  ws.onclose = e => { if (e.code === 4001) { location.href = 'login'; return; } $('#state').className = ''; $('#state').textContent = 'Aloqa uzildi, qayta ulanmoqda…'; endLive(false); busy = false; typing(false); setTimeout(connect, 2000); };
+  ws.onclose = e => { if (e.code === 4001) { location.href = 'login'; return; } $('#state').className = ''; $('#state').textContent = 'Aloqa uzildi, qayta ulanmoqda…'; if (busy) add('Aloqa uzildi, javob kelmadi. Savolni qayta yuboring.', 'error'); endLive(false); busy = false; typing(false); setTimeout(connect, 2000); };
   ws.onmessage = e => on(JSON.parse(e.data));
 }
 function on(m) {
@@ -631,6 +635,7 @@ $('#voice').onclick = async () => {
 function endLive(tell) {
   if (!live) return;
   live = liveOn = false; hideCall(); resetGate(); stopAudio();
+  partial = {};  // a call cut off mid-sentence: the next words get bubbles of their own
   if (tell) send({type: 'live_stop'});
   label('#live', 'Jonli suhbat'); $('#live').classList.remove('rec'); typing(false);
   add('Jonli suhbat tugadi.', 'info'); closeMic();
