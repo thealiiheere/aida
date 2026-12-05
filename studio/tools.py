@@ -120,12 +120,18 @@ class StudioTools:
             f"before saying there is no answer.\n{listed}"
         )
 
-    def prompt(self) -> str:
+    def prompt(self, call: bool = False) -> str:
+        """call: for a voice call, whose own Language section (studio/live.py) decides
+        the language instead of the line here."""
         config = self._app.config
         store = config.settings().store_name
+        language = (
+            "On this voice call, speak as the Language section says. "
+            if call
+            else f"Speak {LANGUAGES[config.get('language')]} unless the customer uses another language. "
+        )
         parts = [
-            f"You are Aida, the AI assistant of {store}. Speak "
-            f"{LANGUAGES[config.get('language')]} unless the customer uses another language. "
+            f"You are Aida, the AI assistant of {store}. {language}"
             "Keep answers short and natural, as in conversation: they may be read aloud, so "
             "no markdown, tables or emoji.",
             "# Requests\n\nWhen someone wants to buy or order something, take a request: ask "

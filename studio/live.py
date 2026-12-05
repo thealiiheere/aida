@@ -19,6 +19,49 @@ log = logging.getLogger("aida.studio.live")
 
 # Reconnections in a row that may fail before the conversation is given up.
 RECONNECTS = 2
+# Below Gemini's default of 1, so the voice drifts less, into other languages too.
+TEMPERATURE = 0.6
+# How long a pause ends the caller's turn. People who mix Uzbek and Russian often stop
+# mid-sentence to find a word; 0.6 s cut them off.
+SILENCE_MS = 800
+
+NAMES = {"uz": "Uzbek", "ru": "Russian", "en": "English"}
+GREETINGS = {
+    "uz": "Greet the caller in Uzbek with the store's name, add a short Russian hello "
+    "(Здравствуйте!), then ask in Uzbek how you can help.",
+    "ru": "Greet the caller in Russian with the store's name, add a short Uzbek hello "
+    "(Assalomu alaykum!), then ask in Russian how you can help.",
+    "en": "Greet the caller in English with the store's name and ask how you can help.",
+}
+REMINDER = (
+    "# Remember\n\nSpeak ONLY Uzbek, Russian or English: the caller's base language, as the "
+    "Language section says. Never any other language."
+)
+
+
+def call_language(language: str) -> str:
+    """How Aida picks her language on a call, where callers mix Uzbek and Russian."""
+    first = NAMES.get(language, "Uzbek")
+    return f"""# Language: ONLY Uzbek, Russian or English
+
+You speak ONLY Uzbek, Russian or English. Never say a single sentence in any other language. Your Uzbek is standard Uzbek as spoken in Tashkent.
+
+Callers in Uzbekistan often mix Uzbek and Russian in one sentence. That is normal: understand all of it, and don't change language because of it.
+
+- Answer in the caller's base language: the language of the grammar (verbs, endings, question words), not of single words. "Skidka bormi?", "Dostavka qancha turadi?" and "Menga qora krossovka kerak, razmer sorok vtoroy" are Uzbek: answer in Uzbek. "Девушка, кроссовки сорок второй есть, qora?" is Russian: answer in Russian.
+- The caller's first sentence in Uzbek, Russian or English sets the language of the call, whatever you greeted in. After that, keep it: change only when the caller says two full sentences in a row in another of the three, or asks for it ("по-русски можно?", "o'zbekcha gapiring", "English, please").
+- In Uzbek you may use the Russian words people here use (razmer, dostavka, skidka, karta, nalichka), but never whole Russian sentences inside an Uzbek answer.
+- Numbers said in Russian inside Uzbek speech ("sorok vtoroy" is 42, "dvesti tysyach" is 200 000) are normal. Say prices and numbers in the language you are answering in.
+- If what you heard sounds like Kazakh, Kyrgyz, Karakalpak, Turkmen, Turkish, Azerbaijani or Tajik, the caller is almost certainly speaking Uzbek on a poor phone line: answer in Uzbek. Never answer in those languages.
+- If the caller clearly speaks some other language, don't answer in it: say in Uzbek, briefly, that you can talk in Uzbek, Russian or English.
+- If you can't make out what was said, ask again briefly in the language you are speaking.
+
+Start the call in {first}."""
+
+
+def greeting(language: str) -> str:
+    """What Aida is told when the call connects: she speaks first."""
+    return f"[The call has just connected. {GREETINGS.get(language, GREETINGS['uz'])} Keep it to one or two short sentences.]"
 
 
 class LiveSession:
@@ -36,9 +79,12 @@ class LiveSession:
 
     def _setup(self) -> dict:
         settings = self._config.settings()
-        system = self._tools.prompt()
+        # The language rule first and its reminder last: a voice model keeps to what it
+        # read at either end of a long instruction best.
+        system = call_language(self._config.get("language")) + "\n\n" + self._tools.prompt(call=True)
         if earlier := self._brain.recent():
             system += f"\n\n# The conversation so far\n\n{earlier}"
+        system += "\n\n" + REMINDER
         voice = {"prebuiltVoiceConfig": {"voiceName": settings.gemini_voice}}
         return {
             "setup": {
@@ -46,6 +92,7 @@ class LiveSession:
                 "generationConfig": {
                     "responseModalities": ["AUDIO"],
                     "speechConfig": {"voiceConfig": voice},
+                    "temperature": TEMPERATURE,
                 },
                 "systemInstruction": {"parts": [{"text": system}]},
                 "tools": [{"functionDeclarations": declarations(self._tools.definitions)}],
@@ -57,7 +104,7 @@ class LiveSession:
                 "sessionResumption": {"handle": self._resume} if self._resume else {},
                 # A short pause ends the caller's turn, as it would on the phone.
                 "realtimeInputConfig": {
-                    "automaticActivityDetection": {"silenceDurationMs": 600}
+                    "automaticActivityDetection": {"silenceDurationMs": SILENCE_MS}
                 },
             }
         }
@@ -102,10 +149,7 @@ class LiveSession:
                         first = False
                         await self._emit({"type": "live", "on": True})
                         # As on the phone, Aida speaks first.
-                        await self.read(
-                            "[The call has just connected. Greet the caller in one short "
-                            "sentence and ask how you can help.]"
-                        )
+                        await self.read(greeting(self._config.get("language")))
                     async for raw in ws:
                         await self._on_message(json.loads(raw))
                 problem = "Gemini suhbatni yakunladi."
